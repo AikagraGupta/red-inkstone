@@ -1,0 +1,25 @@
+{
+  "name": "red-inkstone",
+  "version": "0.2.0",
+  "description": "Story studio for Chinese cultural IP: MCP tools, A2A endpoint and web app",
+  "type": "module",
+  "bin": {
+    "red-inkstone": "server.js"
+  },
+  "scripts": {
+    "setup": "node setup.js",
+    "start": "node serve.js",
+    "mcp": "node server.js",
+    "a2a": "node server.js --a2a 8787",
+    "test": "node test.js && node --test writer.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "jspdf": "4.2.1",
+    "jszip": "3.10.1",
+    "zod": "^4.6.7"
+  }
+}
