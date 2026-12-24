@@ -28,10 +28,28 @@
       const nums = numbers(l), ok = new Set(facts.flatMap(f => f.nums || []));
       if (cites.length || nums.some(n => +n > 99)) nums.filter(n => !ok.has(n)).forEach(n => add(x, l.p === 'i' ? 'check' : 'stop', 'number', `The number ${n} is not in any source cited here.`, ok.size ? `Sources give ${[...ok].join(', ')}.` : 'Cite a source for it or take it out.'));
       (k.deny || []).filter(d => new RegExp(d.re, 'i').test(body)).forEach(d => add(x, 'stop', 'rule', d.msg, d.fix));
+      if (RI.isHans(l.zh)) add(x, 'check', 'hans', 'This line has Simplified Chinese characters.', 'Use Traditional Chinese.');
+      if (!s.past && !s.modern) (k.claims || []).filter(d => new RegExp(d.re, 'i').test(body)).forEach(d => add(x, 'stop', 'rule', d.msg, d.fix));
       if (!s.modern) (RI.anachronisms[k.era] || []).filter(a => new RegExp(a[0], 'i').test(body)).forEach(a => add(x, 'stop', 'period', `This scene is set before 1900, so it cannot contain ${a[1]}.`, 'Use something from the period.'));
     }
     return out;
   }
+  // The title, logline and core idea carry claims too. They have no marks, so every number and period claim must match a listed fact.
+  function about(p) {
+    const k = packOf(p), out = [], known = new Set(Object.values(k.facts).flatMap(f => f.nums || [])), modern = (p.episodes || []).some(e => e.scenes.some(s => s.modern));
+    for (const [field, name] of [['title', 'title'], ['logline', 'summary'], ['spirit', 'core idea']]) {
+      const t = p[field] || {}, body = [t.zh, t.en, t.pt].join(' '), add = (msg, fix) => out.push({ line: 'about', field, level: 'stop', code: 'about', msg, fix });
+      numbers(t).filter(n => +n > 99 && !known.has(n)).forEach(n => add(`The ${name} says ${n}, which is not in any listed source.`, 'Take the number out, or use one from the facts.'));
+      [...(k.deny || []), ...(k.claims || [])].filter(d => new RegExp(d.re, 'i').test(body)).forEach(d => add(`In the ${name}: ${d.msg}`, d.fix));
+      if (!modern) (RI.anachronisms[k.era] || []).filter(a => new RegExp(a[0], 'i').test(body)).forEach(a => add(`The ${name} mentions ${a[1]}, but the story is set before 1900.`, 'Use something from the period.'));
+      if (RI.isHans(t.zh)) add(`The ${name} uses Simplified Chinese.`, 'Use Traditional Chinese.');
+    }
+    const all = allLines(p), sourced = all.filter(x => x.l.p !== 'i').length;
+    if (all.length > 7 && sourced / all.length < .1) out.push({ line: 'about', field: 'evidence', level: 'check', code: 'evidence', msg: `Only ${sourced} of ${all.length} lines rest${sourced === 1 ? 's' : ''} on a source.`, fix: 'Show more of the listed facts on screen.' });
+    return out;
+  }
+  // Speech written as action: the film would play it with nobody speaking
+  const talk = l => l.t !== 'd' && (/[?!]["”’)]*\s*$/.test(l.en || '') || /\b(I|I['’]m|I['’]ll|I['’]ve|we|we['’]re|we['’]ll|my|our|you|your|let['’]s)\b/i.test(String(l.en || '').replace(/[“"][^”"]*[”"]/g, '')));
   /* plot_check — a ledger of who holds what, who knows what, who is gone, and what was promised.
      The writer reports events scene by scene. Code replays them in order and looks for a scene that contradicts an earlier one. */
   const EVENTS = ['gets', 'gives', 'loses', 'uses', 'breaks', 'learns', 'reveals', 'leaves', 'dies', 'returns', 'promises', 'keeps'];
@@ -57,6 +75,8 @@
   /* form_check — does the story obey the form it was asked for? Counted, never judged */
   function form(p) {
     const g = RI.genres[p.genre] || {}, out = [], wc = t => (String(t).match(/[\w’'-]+/g) || []).length, say = (line, msg, fix) => out.push({ line, level: 'check', code: 'form', msg, fix }), all = allLines(p), secs = e => e.scenes.flatMap(s => s.shots).reduce((a, h) => a + (h.dur || 0), 0);
+    if (p.genre !== 'picture') all.filter(x => talk(x.l)).forEach(x => say(x.id, 'This sounds like speech, but no speaker is named.', 'Set t to "d" and who to the cast member speaking, or rewrite it as something we see.'));
+    if (p.genre === 'drama') { const d = all.filter(x => x.l.t === 'd').length; if (all.length > 7 && d / all.length < .3) say('1.1.1', `Only ${d} of ${all.length} lines have a speaker.`, 'Name who says each spoken line.'); }
     if (p.genre === 'comic') for (const x of all) { const n = wc(x.l.en), m = x.l.t === 'a' ? 18 : 16; if (n > m) say(x.id, `${n} words will not fit a comic ${x.l.t === 'a' ? 'caption' : 'balloon'}.`, `Keep it to ${m}.`); }
     if (p.genre === 'picture') { for (const x of all) for (const q of String(x.l.en).split(/[.!?]+/)) if (wc(q) > 14) say(x.id, `A ${wc(q)}-word sentence is long for ages 5 to 8.`, 'Split it.'); const count = {}; p.episodes.forEach(e => new Set(e.scenes.flatMap(s => s.lines.map(l => l.en.trim()))).forEach(t => count[t] = (count[t] || 0) + 1)); if (p.episodes.length > 1 && !Object.values(count).some(n => n === p.episodes.length)) say('1.1.1', 'No line comes back in every part, so children have nothing to join in with.', 'Choose one refrain and repeat it word for word.'); }
     if (p.genre === 'podcast') { const d = all.filter(x => x.l.t === 'd').length; if (all.length && d / all.length < .6) say('1.1.1', `Only ${Math.round(d / all.length * 100)}% of the lines are spoken. Listeners cannot see the rest.`, 'Turn action into speech or a sound cue.'); all.filter(x => x.l.t === 'a' && /\b(looks?|sees?|smiles?|nods?|stares?|glances?)\b/i.test(x.l.en)).forEach(x => say(x.id, 'A listener cannot see this.', 'Say it, or make it a sound.')); }
@@ -137,7 +157,7 @@
   function srt(p, lang, epN) { let n = 0, o = ''; for (const c of timeline(p, epN)) for (const s of slots(c, lang)) o += `${++n}\n${tc(c.t + s.from + .1)} --> ${tc(c.t + s.to - .1)}\n${s.l[lang] || s.l.en}\n\n`; return o; }
   function shotlist(p) { return timeline(p).map(c => ({ shot: c.id, seconds: c.dur, size: c.shot.size, move: c.shot.move, lens: c.shot.lens, picture: c.shot.alt, sound: c.shot.sound || '', dialogue: c.lines.filter(l => l.t === 'd').map(l => `${nm(p, l.who, 'en')}: ${l.en}`).join(' / ') })); }
   function report(p, mk) {
-    const k = packOf(p), r = rights(p), v = verify(p); let o = `# ${p.title.en} ${p.title.zh}: source and rights report\n\n${LABEL.en}\nThis report organises evidence for review. It cannot establish ownership or confirm the meaning of a citation.\n${p.writer ? 'Drafted with ' + (p.writer.model || p.writer.provider) + ' using ' + p.writer.source + '.' : ''}\n\n## Lines\n\n- Attested: ${r.count.a}\n- Disputed: ${r.count.d}\n- Invented: ${r.count.i}\n- Open problems: ${v.length}\n- Continuity events replayed: ${plot(p).events}\n\n## Who owns what\n\n| Element | Class | What you can do | Next step |\n|---|---|---|---|\n` + r.items.map(i => `| ${i.el} | ${i.cls} | ${i.can} | ${i.act} |`).join('\n');
+    const k = packOf(p), r = rights(p), v = verify(p); let o = `# ${p.title.en} ${p.title.zh}: source and rights report\n\n${LABEL.en}\nThis report organises evidence for review. It cannot establish ownership or confirm the meaning of a citation.\n${p.writer ? 'Drafted with ' + (p.writer.model || p.writer.provider) + ' using ' + p.writer.source + '.' : ''}\n\n## Lines\n\n- Attested: ${r.count.a}\n- Disputed: ${r.count.d}\n- Invented: ${r.count.i}\n- Open problems: ${v.length + about(p).length}\n- Continuity events replayed: ${plot(p).events}\n\n## Who owns what\n\n| Element | Class | What you can do | Next step |\n|---|---|---|---|\n` + r.items.map(i => `| ${i.el} | ${i.cls} | ${i.can} | ${i.act} |`).join('\n');
     o += `\n\n## Market review: ${RI.markets[mk].en}\n\n` + compliance(p, mk).map(c => `- **${{ duty: 'Legal duty', change: 'Change needed', advice: 'Advice' }[c.type]}: ${c.title}.** ${c.why} ${c.act}${c.lines.length ? ` Lines ${c.lines.join(', ')}.` : ''}${c.url ? ` Source: ${c.url}` : ''}`).join('\n');
     o += `\n\n## Line by line\n\n` + allLines(p).map(x => `- ${x.id} [${{ a: 'attested', d: 'disputed', i: 'invented' }[x.l.p]}] ${x.l.en}${(x.l.cite || []).length ? ` (${x.l.cite.join(', ')})` : ''}${x.l.note ? ` Note: ${x.l.note}` : ''}`).join('\n');
     o += '\n\n## Cited facts\n\n' + [...new Set(allLines(p).flatMap(x=>x.l.cite || []))].map(id=>{
@@ -151,7 +171,8 @@
   // A shot lasts at least as long as its dialogue takes to read, or to say aloud in a podcast
   function hear(h, lines, aloud) { const d = (h.lines || []).filter(n => Number.isInteger(n) && lines[n] && lines[n].t === 'd').map(n => lines[n]), chars = d.reduce((a, l) => a + Math.max(String(l.en || '').length, String(l.pt || '').length) + 10, 0); return Math.min(aloud ? 40 : 14, Math.max(2, Math.min(12, +h.dur || 5), Math.ceil(chars / (aloud ? 14 : 18)))); }
   function normalise(p) {
-    const k = packOf(p), fixes = []; const S = RI.stage, one = (v, list, d) => list.includes(v) ? v : d;
+    let hans = 0; (function walk(o) { for (const [q, v] of Object.entries(o || {})) if (q === 'packData') continue; else if (q === 'zh' && typeof v === 'string') { const t = RI.hant(v); if (t !== v) { o[q] = t; hans++; } } else if (v && typeof v === 'object') walk(v); })(p);
+    const k = packOf(p), fixes = hans ? [`${hans} text${hans === 1 ? '' : 's'} changed from Simplified to Traditional Chinese`] : []; const S = RI.stage, one = (v, list, d) => list.includes(v) ? v : d;
     p.characters = (p.characters || []).slice(0, 6).map((c, i) => ({ id: String(c.id || 'c' + i).toLowerCase().replace(/[^a-z0-9]/g, '') || 'c' + i, zh: String(c.zh || c.en || ''), en: String(c.en || c.zh || ''), role: String(c.role || ''), age: Math.max(4, Math.min(90, +c.age || 30)), p: ['a', 'd', 'i'].includes(c.p) ? c.p : 'i', want: String(c.want || ''), ...(c.unseen ? { unseen: true } : {}), look: c.unseen ? undefined : { style: one((c.look || {}).style, S.STYLES, 'plain'), wear: one((c.look || {}).wear, S.WEAR, 'tunic'), beard: one((c.look || {}).beard, ['long', 'short'], undefined), ...Object.fromEntries(['cloth', 'cloth2', 'trim', 'pant', 'hair', 'top'].map(q => [q, /^#[0-9a-f]{6}$/i.test((c.look || {})[q] || '') ? c.look[q] : undefined])) } }));
     const ids = p.characters.map(c => c.id);
     p.episodes = (p.episodes || []).slice(0, 4).map((e, ei) => ({ n: ei + 1, title: tri(e.title), scenes: (e.scenes || []).slice(0, 5).map((s, si) => {
@@ -167,5 +188,5 @@
     p.title = tri(p.title); p.logline = tri(p.logline); p.originals = (p.originals || []).slice(0, 5).map(o => ({ en: String(o.en || o) })); p.edits = p.edits || []; p.genre = RI.genres[p.genre] ? p.genre : 'drama'; p.rules = (p.rules || []).map(String).slice(0, 8); return { project: p, fixes };
   }
   const tri = t => typeof t === 'string' ? { zh: t, en: t, pt: t } : { zh: String((t || {}).zh || ''), en: String((t || {}).en || ''), pt: String((t || {}).pt || (t || {}).en || '') };
-  Object.assign(RI, { verify, consistency, plot, form, EVENTS, rights, compliance, translation, slots, schedule, fountain, fdx, csv, srt, shotlist, timeline, report, normalise, allLines, packOf, numbers, LABEL, nameOf: nm, sceneSecs: dur });
+  Object.assign(RI, { verify, about, talk, consistency, plot, form, EVENTS, rights, compliance, translation, slots, schedule, fountain, fdx, csv, srt, shotlist, timeline, report, normalise, allLines, packOf, numbers, LABEL, nameOf: nm, sceneSecs: dur });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

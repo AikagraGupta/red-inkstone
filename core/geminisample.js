@@ -1,4 +1,4 @@
-// Saved Gemini example generated from the built-in Tai Hang sources.
+// A Gemini draft built from the Tai Hang sources, then edited with Claude. The edits are listed at the end of the project.
 globalThis.RI.geminiSample = {
   "aiGenerated": true,
   "label": {
@@ -12,14 +12,14 @@ globalThis.RI.geminiSample = {
     "pt": "Noite do Dragão de Fogo"
   },
   "logline": {
-    "zh": "为了守护罹患重病的弟弟，叛逆的鼓手必须在台风前夕完成传承千年的火龙祭礼。",
-    "en": "To save his ailing younger brother, a rebellious drummer must complete the ancient fire dragon ritual before a typhoon strikes.",
-    "pt": "Para salvar seu irmão mais novo doente, um baterista rebelde deve completar o antigo ritual do dragão de fogo antes que um tufão atinja a vila."
+    "zh": "1880年，大坑。為了病重的弟弟，一個反叛的鼓手要在頭一夜打起火龍的鼓。",
+    "en": "Tai Hang, 1880. A rebellious drummer drums the first fire dragon through the village to save his sick brother.",
+    "pt": "Tai Hang, 1880. Um tocador de tambor rebelde leva o primeiro dragão de fogo pela aldeia para salvar o irmão doente."
   },
   "spirit": {
-    "zh": "传承不止是火与草，更是对至亲的承诺。",
-    "en": "Heritage is not just fire and grass, but a promise made to one's loved ones.",
-    "pt": "A herança não é apenas fogo e palha, mas uma promessa feita a quem amamos."
+    "zh": "傳承不止是火與草，更是對至親的承諾。",
+    "en": "Heritage is not only fire and grass. It is a promise to the people you love.",
+    "pt": "A herança não é só fogo e erva. É uma promessa a quem amamos."
   },
   "rules": [
     "Dragon body must feature exactly 32 sections bound with pearl grass.",
@@ -36,7 +36,7 @@ globalThis.RI.geminiSample = {
   "characters": [
     {
       "id": "ahkai",
-      "zh": "阿启",
+      "zh": "阿啟",
       "en": "Ah-Kai",
       "role": "Drummer, 17",
       "age": 17,
@@ -79,9 +79,9 @@ globalThis.RI.geminiSample = {
     {
       "n": 1,
       "title": {
-        "zh": "火龍夜",
-        "en": "Fire Dragon Night",
-        "pt": "Noite do Dragão de Fogo"
+        "zh": "紮龍",
+        "en": "Binding the Dragon",
+        "pt": "Atar o Dragão"
       },
       "scenes": [
         {
@@ -109,21 +109,37 @@ globalThis.RI.geminiSample = {
           ],
           "lines": [
             {
+              "t": "a",
+              "zh": "1880年，大坑。風雨過後，村裏起了疫症。",
+              "en": "Tai Hang, 1880. First the storm, then an epidemic.",
+              "pt": "Tai Hang, 1880. Primeiro a tempestade, depois a epidemia.",
+              "p": "a",
+              "cite": [
+                "year",
+                "storm",
+                "plague"
+              ]
+            },
+            {
               "t": "d",
               "who": "ahkai",
               "zh": "阿哥，頂住。火龍一起，病就會散。",
               "en": "Brother, hold on. When the Fire Dragon rises, the sickness will fade.",
-              "pt": "Irmão, aguenta. Quando o Dragão de Fogo subir, a doença desaparecerá.",
+              "pt": "Irmão, aguenta. Quando o Dragão de Fogo se erguer, a doença passa.",
               "p": "i",
               "cite": []
             },
             {
               "t": "a",
-              "zh": "這珍珠草要紮得緊，龍才不會散。",
-              "en": "This pearl grass must be bound tightly so the dragon does not fall apart.",
-              "pt": "Esta grama de pérola deve ser amarrada firmemente para que o dragão não se desfaça.",
-              "p": "i",
-              "cite": []
+              "zh": "珍珠草一把一把紮上麻繩。三十二節龍身。",
+              "en": "Pearl grass, bound along a hemp rope. Thirty-two sections.",
+              "pt": "Erva-pérola, atada a uma corda de cânhamo. Trinta e duas secções.",
+              "p": "a",
+              "cite": [
+                "grass",
+                "frame",
+                "sections"
+              ]
             }
           ],
           "shots": [
@@ -132,10 +148,12 @@ globalThis.RI.geminiSample = {
               "move": "slow push",
               "dur": 5,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "coughing",
               "alt": "Ah-Kai looks at his brother lying in bed with a quilt.",
               "lines": [
-                0
+                0,
+                1
               ],
               "at": [
                 400,
@@ -179,7 +197,7 @@ globalThis.RI.geminiSample = {
               "sound": "rustling of grass",
               "alt": "Ah-Kai works on the pearl grass frame.",
               "lines": [
-                1
+                2
               ],
               "at": [
                 600,
@@ -233,7 +251,7 @@ globalThis.RI.geminiSample = {
               "who": "unclefook",
               "zh": "阿啟，龍不是草紮的，是用血氣紮的。",
               "en": "Ah-Kai, the dragon is not made of grass, but of spirit and blood.",
-              "pt": "Ah-Kai, o dragão não é feito de grama, mas de espírito e sangue.",
+              "pt": "Ah-Kai, o dragão não é feito de erva. É feito de espírito e sangue.",
               "p": "i",
               "cite": []
             },
@@ -242,7 +260,7 @@ globalThis.RI.geminiSample = {
               "who": "unclefook",
               "zh": "沒有敬畏，龍就不會升空。",
               "en": "Without devotion, the dragon will not rise.",
-              "pt": "Sem devoção, o dragão não subirá aos céus.",
+              "pt": "Sem devoção, o dragão não se ergue.",
               "p": "i",
               "cite": []
             }
@@ -253,6 +271,7 @@ globalThis.RI.geminiSample = {
               "move": "static",
               "dur": 8,
               "lens": "35mm",
+              "focus": "unclefook",
               "sound": "wind",
               "alt": "Uncle Fook stands by the large dragon frame in the dark.",
               "lines": [
@@ -333,10 +352,11 @@ globalThis.RI.geminiSample = {
           ],
           "lines": [
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "這是家傳的玉佩，換兩紮最好的珍珠草。",
-              "en": "This is my family jade; trade it for the best pearl grass.",
-              "pt": "Este é o jade da minha família; troque-o pela melhor grama de pérola.",
+              "en": "This is my family’s jade. Trade it for your best pearl grass.",
+              "pt": "Este é o jade da minha família. Troque-o pela sua melhor erva-pérola.",
               "p": "i",
               "cite": []
             },
@@ -345,7 +365,7 @@ globalThis.RI.geminiSample = {
               "who": "ahkai",
               "zh": "只要能救他，什麼都可以。",
               "en": "As long as it saves him, anything is worth it.",
-              "pt": "Contanto que o salve, qualquer coisa vale a pena.",
+              "pt": "Se o salvar, vale tudo.",
               "p": "i",
               "cite": []
             }
@@ -354,8 +374,9 @@ globalThis.RI.geminiSample = {
             {
               "size": "MCU",
               "move": "zoom in",
-              "dur": 5,
+              "dur": 8,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "clink",
               "alt": "Ah-Kai hands over the jade pendant to an unseen merchant.",
               "lines": [
@@ -390,9 +411,9 @@ globalThis.RI.geminiSample = {
     {
       "n": 2,
       "title": {
-        "zh": "火龍夜",
-        "en": "Fire Dragon Night",
-        "pt": "Noite do Dragão de Fogo"
+        "zh": "點睛",
+        "en": "Dotting the Eyes",
+        "pt": "Pintar os Olhos"
       },
       "scenes": [
         {
@@ -416,15 +437,28 @@ globalThis.RI.geminiSample = {
             "en": "MIDNIGHT"
           },
           "cast": [
-            "ahkai",
-            "unclefook"
+            "unclefook",
+            "ahkai"
           ],
           "lines": [
             {
               "t": "a",
+              "zh": "蓮花宮。龍頭入廟點睛，經文用客家話唸。",
+              "en": "Lin Fa Kung temple. The head comes in to have its eyes dotted. The prayers are in Hakka.",
+              "pt": "Templo Lin Fa Kung. A cabeça entra para lhe pintarem os olhos. As preces são em hakka.",
+              "p": "a",
+              "cite": [
+                "eyes",
+                "prayer"
+              ],
+              "note": "The rite as it is done today. No source describes the first one."
+            },
+            {
+              "t": "d",
+              "who": "unclefook",
               "zh": "願這火，能驅散城中的病厄。",
               "en": "May this fire drive the epidemic from our village.",
-              "pt": "Que este fogo afaste a epidemia da nossa aldeia.",
+              "pt": "Que este fogo leve a epidemia da nossa aldeia.",
               "p": "d",
               "cite": [
                 "plague",
@@ -432,26 +466,29 @@ globalThis.RI.geminiSample = {
               ]
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "阿啟，點睛之時，心要比煙霧還靜。",
               "en": "Ah-Kai, when you dot the eyes, your heart must be quieter than the smoke.",
-              "pt": "Ah-Kai, ao pontilhar os olhos, seu coração deve estar mais quieto que a fumaça.",
+              "pt": "Ah-Kai, ao pintar os olhos, tem o coração mais quieto do que o fumo.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "若這藥能入火龍之身，必有靈驗。",
-              "en": "If this medicine enters the dragon's body, it will surely work.",
-              "pt": "Se este remédio entrar no corpo do dragão, certamente funcionará.",
+              "en": "If this medicine goes inside the dragon, it has to work.",
+              "pt": "Se este remédio for dentro do dragão, tem de resultar.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "莫再執迷於藥，唯有節奏能喚醒這條火龍。",
-              "en": "Stop obsessing over medicine; only the rhythm can wake this dragon.",
-              "pt": "Pare de obcecar pelo remédio; apenas o ritmo pode despertar este dragão.",
+              "en": "Forget the medicine. Only the rhythm can wake this dragon.",
+              "pt": "Esquece o remédio. Só o ritmo acorda este dragão.",
               "p": "i",
               "cite": []
             }
@@ -462,11 +499,13 @@ globalThis.RI.geminiSample = {
               "move": "pan across temple",
               "dur": 8,
               "lens": "35mm",
+              "focus": "unclefook",
               "sound": "faint bell ringing",
               "alt": "Ah-Kai and Uncle Fook standing before the dim temple altar.",
               "lines": [
                 0,
-                1
+                1,
+                2
               ],
               "at": [
                 650,
@@ -507,13 +546,13 @@ globalThis.RI.geminiSample = {
             {
               "size": "CU",
               "move": "static",
-              "dur": 6,
+              "dur": 8,
               "lens": "35mm",
               "sound": "rattling of rattan",
               "alt": "Close-up on Ah-Kai's trembling hands hiding a medicine packet into the dragon frame.",
               "lines": [
-                2,
-                3
+                3,
+                4
               ],
               "at": [
                 650,
@@ -586,11 +625,13 @@ globalThis.RI.geminiSample = {
             "en": "NIGHT"
           },
           "cast": [
+            "unclefook",
             "ahkai"
           ],
           "lines": [
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "點火！",
               "en": "Light it!",
               "pt": "Acendam!",
@@ -599,14 +640,18 @@ globalThis.RI.geminiSample = {
             },
             {
               "t": "a",
-              "zh": "起龍了！",
-              "en": "The dragon rises!",
-              "pt": "O dragão se levanta!",
-              "p": "i",
-              "cite": []
+              "zh": "香枝插滿龍身，一點一點燒紅。火龍起了。",
+              "en": "Incense covers the body, glowing point by point. The dragon rises.",
+              "pt": "O incenso cobre o corpo e acende-se ponto a ponto. O dragão ergue-se.",
+              "p": "d",
+              "cite": [
+                "incense"
+              ],
+              "note": "Published counts of the incense disagree, so no number is given."
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "這是為了他，也是為了這條村。",
               "en": "This is for him, and for this village.",
               "pt": "Isto é por ele, e por esta aldeia.",
@@ -614,10 +659,11 @@ globalThis.RI.geminiSample = {
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "跟上這鼓聲，莫亂了方寸。",
-              "en": "Follow the drum, do not lose your focus.",
-              "pt": "Siga o tambor, não perca o foco.",
+              "en": "Follow the drum. Don’t lose it.",
+              "pt": "Sigam o tambor. Não o percam.",
               "p": "i",
               "cite": []
             }
@@ -687,6 +733,7 @@ globalThis.RI.geminiSample = {
               "move": "static",
               "dur": 5,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "firecracker popping",
               "alt": "Ah-Kai drumming with intensity as the incense smoke fills the air.",
               "lines": [
@@ -731,6 +778,11 @@ globalThis.RI.geminiSample = {
               "k": "keeps",
               "who": "ahkai",
               "thread": "cure"
+            },
+            {
+              "k": "keeps",
+              "who": "ahkai",
+              "thread": "rhythm"
             }
           ],
           "int": false,
@@ -744,39 +796,43 @@ globalThis.RI.geminiSample = {
             "en": "LATE NIGHT"
           },
           "cast": [
-            "ahkai",
-            "unclefook"
+            "unclefook",
+            "ahkai"
           ],
           "lines": [
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "火龍在飛，病邪必會退散。",
-              "en": "The fire dragon flies; the epidemic will retreat.",
-              "pt": "O dragão de fogo voa; a epidemia recuará.",
+              "en": "The dragon is flying. The sickness will turn back.",
+              "pt": "O dragão voa. A doença vai recuar.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "火要燃燒直到最後一刻。",
               "en": "The fire must burn until the very last moment.",
-              "pt": "O fogo deve queimar até o último momento.",
+              "pt": "O fogo tem de arder até ao fim.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "我守住了。",
-              "en": "I have kept my word.",
-              "pt": "Eu mantive a minha palavra.",
+              "en": "I kept my word.",
+              "pt": "Cumpri a minha palavra.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "unclefook",
               "zh": "還有更難的路，現在才是開始。",
-              "en": "There is a harder path; this is only the beginning.",
-              "pt": "Existe um caminho mais difícil; isto é apenas o começo.",
+              "en": "There is a harder road. This is only the start.",
+              "pt": "Há um caminho mais duro. Isto é só o começo.",
               "p": "i",
               "cite": []
             }
@@ -787,6 +843,7 @@ globalThis.RI.geminiSample = {
               "move": "zoom out",
               "dur": 9,
               "lens": "35mm",
+              "focus": "unclefook",
               "sound": "rhythmic chanting",
               "alt": "The dragon moving through the narrow alley as incense trails weave behind.",
               "lines": [
@@ -887,9 +944,9 @@ globalThis.RI.geminiSample = {
     {
       "n": 3,
       "title": {
-        "zh": "火龍夜",
-        "en": "Fire Dragon Night",
-        "pt": "Noite do Dragão de Fogo"
+        "zh": "歸海",
+        "en": "Back to the Sea",
+        "pt": "De Volta ao Mar"
       },
       "scenes": [
         {
@@ -917,26 +974,29 @@ globalThis.RI.geminiSample = {
           ],
           "lines": [
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "最後的香火，願驅散一切瘴氣。",
-              "en": "The final incense, may it drive away all miasma.",
-              "pt": "O último incenso, que ele dissipe todo o miasma.",
+              "en": "The last incense. Let it drive the bad air out.",
+              "pt": "O último incenso. Que leve o mau ar.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "你看，那邊的燈火已經亮了。",
-              "en": "Look, the lanterns over there are already lit.",
+              "en": "Look, the lanterns over there are lit.",
               "pt": "Olha, as lanternas ali já estão acesas.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "他還在發燒嗎？",
               "en": "Is he still running a fever?",
-              "pt": "Ele ainda está com febre?",
+              "pt": "Ele ainda tem febre?",
               "p": "i",
               "cite": []
             }
@@ -947,6 +1007,7 @@ globalThis.RI.geminiSample = {
               "move": "pan",
               "dur": 7,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "crackling fire",
               "alt": "Ah-Kai inserts incense into the grass dragon.",
               "lines": [
@@ -1005,6 +1066,7 @@ globalThis.RI.geminiSample = {
               "move": "static",
               "dur": 5,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "distant drum",
               "alt": "Ah-Kai looks towards the village window.",
               "lines": [
@@ -1058,20 +1120,33 @@ globalThis.RI.geminiSample = {
           ],
           "lines": [
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "汗出來了，熱度退了。",
-              "en": "The sweat is coming out, the heat is subsiding.",
-              "pt": "O suor está saindo, a febre está baixando.",
+              "en": "He’s sweating. The fever is going down.",
+              "pt": "Está a suar. A febre está a baixar.",
+              "p": "i",
+              "cite": []
+            },
+            {
+              "t": "d",
+              "who": "ahkai",
+              "zh": "我們終於做到了。",
+              "en": "We made it.",
+              "pt": "Conseguimos.",
               "p": "i",
               "cite": []
             },
             {
               "t": "a",
-              "zh": "我們終於做到了。",
-              "en": "We finally made it.",
-              "pt": "Finalmente conseguimos.",
-              "p": "i",
-              "cite": []
+              "zh": "火龍舞過之後，疫症停了。",
+              "en": "After the dance, the epidemic ended.",
+              "pt": "Depois da dança, a epidemia acabou.",
+              "p": "a",
+              "cite": [
+                "ended"
+              ],
+              "note": "The sources agree on the order of events. They do not prove the dance was the cause."
             }
           ],
           "shots": [
@@ -1080,11 +1155,13 @@ globalThis.RI.geminiSample = {
               "move": "dolly",
               "dur": 6,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "quiet breathing",
               "alt": "Ah-Kai wipes sweat from his brother's brow.",
               "lines": [
                 0,
-                1
+                1,
+                2
               ],
               "at": [
                 600,
@@ -1140,16 +1217,29 @@ globalThis.RI.geminiSample = {
           "lines": [
             {
               "t": "a",
+              "zh": "最後一夜，火龍歸於大海。",
+              "en": "On the last night, the dragon is given to the sea.",
+              "pt": "Na última noite, o dragão é entregue ao mar.",
+              "p": "a",
+              "cite": [
+                "sea"
+              ],
+              "note": "This has stopped, to protect the harbour."
+            },
+            {
+              "t": "d",
+              "who": "ahkai",
               "zh": "歸於大海，是我們的約定。",
-              "en": "Return to the sea, that is our promise.",
-              "pt": "Retornar ao mar, essa é a nossa promessa.",
+              "en": "Back to the sea. That was our promise.",
+              "pt": "De volta ao mar. Foi a nossa promessa.",
               "p": "i",
               "cite": []
             },
             {
-              "t": "a",
+              "t": "d",
+              "who": "ahkai",
               "zh": "明天又是新的開始。",
-              "en": "Tomorrow is a new beginning.",
+              "en": "Tomorrow is a new start.",
               "pt": "Amanhã é um novo começo.",
               "p": "i",
               "cite": []
@@ -1161,11 +1251,13 @@ globalThis.RI.geminiSample = {
               "move": "track",
               "dur": 8,
               "lens": "35mm",
+              "focus": "ahkai",
               "sound": "waves hitting the shore",
               "alt": "The dragon body is carried toward the dark water.",
               "lines": [
                 0,
-                1
+                1,
+                2
               ],
               "at": [
                 800,
@@ -1219,7 +1311,63 @@ globalThis.RI.geminiSample = {
       ]
     }
   ],
-  "edits": [],
+  "edits": [
+    {
+      "at": "2026-12-24 01:00",
+      "line": "summary",
+      "what": "Rewritten. It called an 1880 dance a thousand years old"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "core idea",
+      "what": "Changed to Traditional Chinese and tightened"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "cast",
+      "what": "阿启 changed to 阿啟, to match the script"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "titles",
+      "what": "Each episode given its own title"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "1.1.1",
+      "what": "Added, with three sourced facts"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "1.1.3",
+      "what": "Rewritten from speech to a sourced action"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "2.1.1",
+      "what": "Added, with two sourced facts"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "2.2.2",
+      "what": "Rewritten from speech to a sourced action"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "3.2.3",
+      "what": "Added, with one sourced fact"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "3.3.1",
+      "what": "Added, with one sourced fact"
+    },
+    {
+      "at": "2026-12-24 01:00",
+      "line": "all",
+      "what": "Speakers named on every spoken line. Portuguese moved toward European usage"
+    }
+  ],
   "writer": {
     "provider": "Gemini",
     "model": "gemini-3.1-flash-lite",

@@ -2,13 +2,13 @@
 const RI = globalThis.RI, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = o => JSON.parse(JSON.stringify(o)), store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
-const LANG = { zh: '中文', en: 'English', pt: 'Português' }, MK = { a: 'Attested', d: 'Disputed', i: 'Invented' };
+const LANG = { zh: '中文', en: 'English', pt: 'Português' }, MK = { a: 'Sourced', d: 'Argued over', i: 'Made up' };
 // The shelf: finished stories that ship with the studio, and every story written or opened here
 const SHIP = [RI.sample, RI.geminiSample, ...RI.examples], shipped = id => SHIP.find(x => x.id === id);
 let mine = store.get('ri.lib') || []; { const old = store.get('ri.live.1'); if (old && old.id && !mine.some(x => x.id === old.id)) { mine.unshift(old); if (store.set('ri.lib', mine)) try { localStorage.removeItem('ri.live.1'); } catch {} } }
 const load0 = id => clone(mine.find(x => x.id === id) || (shipped(id) && (store.get('ri.ed.' + id) || shipped(id))) || RI.sample);
 let p = load0(store.get('ri.open')), ep = 1, lang = 'en', aspect = 'fill', market = p.market, undo = [], flash = {}, editing = null, cap = {}, abort = null;
-const FULL = 'This browser is out of space, so that was not kept. Save the project file under Share, or delete a story.';
+const FULL = 'This browser is out of space, so that was not kept. Save the project file under Files, or delete a story.';
 const isSample = () => p.id === RI.sample.id, save = () => { let ok; if (shipped(p.id)) ok = store.set('ri.ed.' + p.id, p); else { const i = mine.findIndex(x => x.id === p.id); if (i < 0) mine.unshift(clone(p)); else mine[i] = clone(p); ok = store.set('ri.lib', mine); } if (!ok) flash.msg = FULL; return ok; };
 const open = q => { p = q; ep = 1; undo = []; market = p.market; shot = 0; editing = null; lang = 'en'; store.set('ri.open', p.id); };
 const gen = (q = p) => RI.genres[q.genre] || RI.genres.drama, unit = () => gen().unit, many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, AI = () => (cap.sample && cap.sample.by) || 'Claude';
@@ -36,7 +36,7 @@ function lay(box, svg, quick) {
 const wet = (box, stage) => box.querySelector('.wx').classList.toggle('on', !!stage && (stage.time === 'storm' || (stage.items || []).some(i => i.p === 'rain')));
 const tall = () => innerHeight > innerWidth, shape = () => tall() ? '9:16' : '16:9';
 // On a phone the picture sits above the words, so frame it square and lift the subject clear of them
-const paint = (box, shot, c, quick, lift = .06) => { wet(box, shot.stage); let h = shot; if (tall()) { const at = shot.atv || (shot.size === 'ELS' ? [900, 560] : shot.at) || [800, 560], w = (shot.w || RI.stage.camera(shot, '16:9')[2]) * .72; h = { ...shot, at: [at[0], at[1] + Math.min(960, w) * lift] }; } const s = lay(box, RI.stage.frame(h, c, { aspect: tall() ? '1:1' : '16:9' }), quick); s.parentNode.classList.toggle('flip', !!shot.flip); return s; };
+const paint = (box, shot, c, quick, lift = .06, keep) => { wet(box, shot.stage); let h = shot; if (tall() && !keep) { const at = shot.atv || (shot.size === 'ELS' ? [900, 560] : shot.at) || [800, 560], w = (shot.w || RI.stage.camera(shot, '16:9')[2]) * .72; h = { ...shot, at: [at[0], at[1] + Math.min(960, w) * lift] }; } const s = lay(box, RI.stage.frame(h, c, { aspect: tall() && !keep ? '1:1' : '16:9' }), quick); s.parentNode.classList.toggle('flip', !!shot.flip); return s; };
 // The opening scene for each story, played by the same puppets as the films
 const who = (id, style, wear, cloth, cloth2, trim, age = 30, beard) => ({ id, age, look: { style, wear, cloth, cloth2, trim, pant: cloth2, beard } });
 const OPEN = {
@@ -49,61 +49,127 @@ const OPEN = {
 };
 const scene0 = id => { const o = OPEN[id] || OPEN.own; if (!o.shot) { const h = RI.timeline(RI.sample).find(x => x.id === '3.2B').shot; return [{ ...h, flip: 1, w: 1060, at: [800, 640], atv: [h.at[0] - 130, 600], stage: { ...h.stage, items: h.stage.items.filter(i => !i.c) } }, {}]; } return [o.shot, Object.fromEntries(o.cast.map(c => [c.id, c]))]; };
 
-/* ---------- stories ---------- */
+/* ---------- a record of everything the page does ---------- */
+const ACT = []; let actN = 0;
+const took = ms => ms === undefined ? '' : ms < 1 ? 'under 1 ms' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s';
+const item = e => `<li data-w="${e.who}" data-s="${e.state}" data-id="${e.id}"><i aria-hidden="true"></i><div><p>${esc(e.text)}</p><em>${esc(e.tool || e.by || (e.who === 'you' ? 'You' : e.who === 'ai' ? 'AI' : 'Code'))}</em></div><small>${e.state === 'on' ? 'working' : took(e.ms)}</small>${(e.detail || []).filter(Boolean).length ? `<details><summary>Show details</summary>${e.detail.filter(Boolean).map(d => `<p>${esc(d)}</p>`).join('')}</details>` : ''}</li>`;
+// Returns a function that closes the entry with its result
+function tell(e, onto) {
+  const x = { id: ++actN, state: 'on', ...e }; ACT.unshift(x); if (ACT.length > 250) ACT.pop(); onto && onto(x);
+  $('#actb').classList.remove('hot'); void $('#actb').offsetWidth; $('#actb').classList.add('hot'); if (!$('#act').hidden) $('#afeed').insertAdjacentHTML('afterbegin', item(x));
+  const redo = () => $$(`.fd [data-id="${x.id}"]`).forEach(o => { const was = o.querySelector('details')?.open; o.outerHTML = item(x); const n = $(`.fd [data-id="${x.id}"]`); if (n) { n.style.animation = 'none'; if (was && n.querySelector('details')) n.querySelector('details').open = true; } });
+  return done => { if (!done && x.state !== 'on') return; Object.assign(x, { state: 'ok' }, done); redo(); onto && onto(x); };
+}
+const you = (text, detail) => tell({ who: 'you', state: 'ok', text, detail })();
+$('#actb').onclick = () => { const a = $('#act'); a.hidden = !a.hidden; $('#actb').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) { $('#afeed').innerHTML = ACT.map(item).join('') || '<li class="none">Nothing yet. Edit a line, try a tool or start a story, and every step shows up here.</li>'; $('#actx').focus(); } };
+$('#actx').onclick = () => { $('#act').hidden = true; $('#actb').setAttribute('aria-expanded', false); $('#actb').focus(); };
+let toastT = 0; const toast = (msg, warn) => { const t = $('#toast'); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.className = warn ? 'warn' : ''; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4200); };
+// After any edit, run the same checks a new story gets, and say what they found
+function checked() { const a = RI.agent.audit(p, { log: tell }), n = a.lines.length + a.summary.length; toast(n ? `Ran 5 checks. ${many(n, 'problem')} found.` : `Ran 5 checks on ${RI.allLines(p).length} lines. Nothing wrong.`, n); }
+
+/* ---------- home ---------- */
 const SHORT = { taihang: ['大坑火龍', 'Tai Hang Fire Dragon'], whitesnake: ['白蛇傳', 'The White Snake'], sushi: ['夜遊', 'A Night Walk'], fox: ['九尾狐', 'The Nine-Tailed Fox'], monkey: ['齊天大聖', 'The Monkey King'], own: ['自選', 'Your Own Story'] };
+const ANGLES = { taihang: ['A young drummer keeps a promise.', 'One night, told by the people holding the tail.', 'The boy who is scared of the fire.'], whitesnake: ['Tell it from the monk’s side.', 'What the umbrella saw.', 'The friend who gets left behind.'], sushi: ['Two friends who can’t sleep.', 'The moon as a guest who stays too long.', 'A letter he never sent.'], fox: ['A child who’s told to fear the fox.', 'The fox tells it herself.', 'The last person who still believes.'], monkey: ['The day the monkey got bored.', 'Five pillars, played for laughs.', 'Losing a bet, and what comes after.'], own: [] };
+// Points the sources really do disagree on. Each one opens the Make page with the question already in it.
+const ARGUE = [['taihang', 'dream', 'Who told the village to dance?', 'Everyone remembers the dream differently.'], ['fox', 'goodbad', 'Is the fox good luck or bad?', 'A village that can’t agree about the fox.'], ['monkey', 'author', 'Who really wrote Monkey?', 'A book turns up with no name on it.'], ['taihang', 'body', 'Where did the snake’s body go?', 'Two neighbours, two stories about the snake.'], ['whitesnake', 'fallday', 'What day did the tower fall?', 'The day the tower fell, told by two people who were there.'], ['taihang', 'incense', 'How many sticks of incense?', 'A child tries to count the incense.'], ['sushi', 'wording', 'How does the night walk end?', 'One small word at the end of a letter.']];
+const heroShot = (q, t) => q.id === RI.sample.id ? t.find(x => x.id === '3.1A') || t[0] : q.id === RI.geminiSample.id ? t.find(x => x.id === '2.2A') || t[0] : t.find(x => x.shot.stage.items.some(i => ['fox', 'python', 'dragon', 'pillars'].includes(i.p)) && x.shot.stage.items.some(i => i.c)) || t.find(x => x.shot.stage.items.filter(i => i.c).length > 1 && ['LS', 'ELS'].includes(x.shot.size)) || t[0];
+const metaOf = q => { const n = RI.timeline(q); return [gen(q).en, q.episodes.length > 1 ? many(q.episodes.length, gen(q).unit.toLowerCase()) : '', q.genre === 'comic' ? many(n.length, 'panel') : span(n.reduce((a, x) => a + x.dur, 0)), RI.audiences[q.audience] ? 'For ' + RI.audiences[q.audience].en.toLowerCase() : ''].filter(Boolean); };
+// A silent trailer: the best shot first, then the rest of the film
+let trT = 0, trHold = false; const trailStop = () => { clearInterval(trT); trT = 0; };
+function trail(box, q, say) {
+  trailStop(); const R = RI.timeline(q), c = cast(q), h = heroShot(q, R), order = [h, ...R.filter(x => x !== h)]; let i = 0;
+  const next = quick => { const x = order[i++ % order.length], l = x.lines.find(l => l.t === 'd'); paint(box, x.shot, c, quick, .36); if (say) say.textContent = l ? RI.nameOf(q, l.who, 'en') + ': ' + l.en : ''; };
+  next(true); if (!calm()) trT = setInterval(() => { if (!document.hidden && th.hidden && !trHold && scrollY < innerHeight * .8) next(); }, 5200);
+}
+const FEAT = [RI.sample.id, 'ex-palm', 'ex-umbrella', 'ex-fox', RI.geminiSample.id].filter(shipped); let feat = 0;
+function bill() {
+  const q = load0(FEAT[feat]); room(ROOM[q.pack] || ROOM.web); $('#az').textContent = q.title.zh; $('#ah').textContent = q.title.en; $('#bm').innerHTML = metaOf(q).map(x => `<span>${esc(x)}</span>`).join(''); $('#ab').textContent = q.logline.en;
+  $('#dots').innerHTML = FEAT.map((id, i) => `<button type="button" data-n="${i}" aria-pressed="${i === feat}" aria-label="Show ${esc(shipped(id).title.en)}"></button>`).join('') + (calm() ? '' : `<button type="button" class="hold" id="hold" aria-label="${trHold ? 'Play the trailer' : 'Pause the trailer'}">${trHold ? IC.play : IC.pause}</button>`); trail($('#hpic'), q, $('#bcap'));
+}
+$('#dots').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'hold') { trHold = !trHold; b.innerHTML = trHold ? IC.play : IC.pause; b.setAttribute('aria-label', trHold ? 'Play the trailer' : 'Pause the trailer'); return; } feat = +b.dataset.n; bill(); $(`#dots [data-n="${feat}"]`).focus({ preventScroll: true }); };
+let autoplay = false; $('#bplay').onclick = () => { open(load0(FEAT[feat])); autoplay = true; location.hash = 'film'; }; $('#bmore').onclick = () => { open(load0(FEAT[feat])); location.hash = 'film'; };
+const still = {}, stillOf = q => { const k = q.id + (shipped(q.id) ? '' : (q.edits || []).length); return still[k] ||= RI.stage.frame(heroShot(q, RI.timeline(q)).shot, cast(q), { aspect: '16:9' }); };
+const picture = id => still['s' + id] ||= RI.stage.frame(RI.timeline(RI.sample).find(x => x.id === id).shot, cast(RI.sample), { aspect: '16:9' });
+const tile = (pic, title, sub, attr, tag = '') => `<button type="button" class="lc" ${attr}><div class="fr pap">${pic}</div>${tag}<span class="bd"><b>${esc(title)}</b><span>${esc(sub)}</span></span></button>`;
+const card = q => { const own = !shipped(q.id), t = tile(stillOf(q), q.title.en, `${gen(q).en}${q.episodes.length > 1 ? ', ' + many(q.episodes.length, gen(q).unit.toLowerCase()) : ''}`, `data-open="${esc(q.id)}"`, q.id === RI.geminiSample.id ? '<span class="fm">Gemini draft, edited</span>' : own ? '<span class="fm n">Yours</span>' : ''); return own ? `<div class="own">${t}<button type="button" class="del" data-del="${esc(q.id)}">Delete</button></div>` : t; };
+const CH = d => `<button type="button" class="arw ${d}" aria-label="${d === 'l' ? 'Back' : 'More'}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+const rowOf = (id, title, inner, sub) => inner ? `<div class="rw" data-row="${id}"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}${CH('l')}<div class="rail">${inner}</div>${CH('r')}</div>` : '';
+const safe = q => { try { return card(q); } catch { return ''; } };
+const ROWS = {
+  mine: () => rowOf('mine', 'Your stories', (job && job.state === 'on' ? tile(stillOf(RI.sample), 'Being written now', $('#runtitle').textContent, 'data-go="run"', '<span class="fm n">Live</span>') : '') + mine.map(safe).join('')),
+  watch: () => rowOf('watch', 'Ready to watch', SHIP.map(safe).join('')),
+  legends: () => rowOf('legends', 'Start from a legend', Object.keys(SHORT).map((id, i) => `<button type="button" class="num" data-pack="${id}" aria-label="Make a story from ${esc(SHORT[id][1])}"><i aria-hidden="true">${i + 1}</i><span class="tk">${baked(id, '')}</span></button>`).join('')),
+  argue: () => rowOf('argue', 'Nobody agrees about these', ARGUE.map(([pk, f, t, a], i) => { const c = [['#f3dd6b', '#2a0d1c'], ['#0f5d63', '#fff'], ['#f7a8c9', '#3b1030'], ['#1b35b5', '#fff'], ['#ff7a1c', '#2a0d1c'], ['#4a0a35', '#ffe14a'], ['#fff0d2', '#2a0d1c']][i % 7]; return `<button type="button" class="arg pap" style="background:${c[0]};color:${c[1]}" data-pack="${pk}" data-angle="${esc(a)}"><small>${esc(SHORT[pk][1])}</small><p>${esc(t)}</p><span style="font-size:.9375rem;line-height:1.35">${esc(RI.packs[pk].facts[f].en.split(/(?<=[.?!]) /).slice(-1)[0])}</span><u>Make a story from it</u></button>`; }).join(''), 'The sources really do disagree here, which makes for a good story.'),
+  how: () => rowOf('how', 'See how it works', [['replay', '3.2A', 'Watch a full run', 'Half a minute, start to finish'], ['tools', '2.3C', 'Try all eight tools', 'Check a claim, draw a shot, break a plot'], ['memory', '1.2A', 'What a story remembers', 'Who has what and who knows what'], ['making', '3.2B', 'How one was made', 'Every step, with timings'], ['system', '2.1B', 'What the circles mean', 'Sourced, argued over or made up'], ['file', '3.4A', 'Open a story file', 'One you saved earlier']].map(([g, s, t, d]) => tile(picture(s), t, d, `data-go="${g}"`)).join(''))
+};
+// Four people this is for. Choosing one sets the defaults and puts the most useful row first.
+const ROLES = { museum: ['Museum', 'Show people what’s true', 'chung', { genre: 'video', audience: 'family', market: 'hk' }, ['argue', 'watch', 'legends', 'how']], studio: ['Film studio', 'Get a script we can shoot', 'cho', { genre: 'drama', audience: 'adult', market: 'uk' }, ['watch', 'legends', 'argue', 'how']], teacher: ['Teacher', 'Tell it to my class', 'yan', { genre: 'picture', audience: 'family', market: 'hk' }, ['legends', 'watch', 'argue', 'how']], look: ['Just looking', 'Show me around', 'hoi', { genre: 'drama', audience: 'teen', market: 'uk' }, ['how', 'watch', 'legends', 'argue']] };
+let role = store.get('ri.role'); if (!ROLES[role]) role = '';
+const face = (id, bg) => { const c = RI.sample.characters.find(x => x.id === id); return `<span style="background:${bg}">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-62 -226 124 124' : '-72 -310 144 144' })}</span>`; }, FBG = { museum: '#f3dd6b', studio: '#f25aa8', teacher: '#8fc7f2', look: '#ff7a1c' };
+$('#ps').innerHTML = Object.entries(ROLES).map(([k, r]) => `<button type="button" data-role="${k}">${face(r[2], FBG[k])}<b>${r[0]}</b><small>${r[1]}</small></button>`).join('');
+const avatar = () => { const r = role || 'look'; $('#me span').outerHTML = face(ROLES[r][2], FBG[r]); $('#me').setAttribute('aria-label', `${ROLES[r][0]}. Change who is making this`); };
+function whom(on) { $('#whom').hidden = !on; $('#main').inert = $('#hdr').inert = on; document.body.style.overflow = on ? 'hidden' : ''; if (on) $('#ps button').focus(); }
+function pick(k) { const first = !role; role = k; store.set('ri.role', k); avatar(); whom(false); setForm({ ...brief(), ...ROLES[k][3] }); if (!first) toast(`Set up for: ${ROLES[k][0].toLowerCase()}.`); if (view === 'start') rows(); else if (view === 'make') makePage(); $('#me').focus({ preventScroll: true }); }
+$('#ps').onclick = e => { const b = e.target.closest('[data-role]'); if (b) pick(b.dataset.role); }; $('#me').onclick = () => whom(true);
+$('#whom').onkeydown = e => { if (e.key === 'Escape') pick(role || 'look'); if (e.key === 'Tab') { const f = $$('#ps button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } };
+function rows() { $('#rows').innerHTML = ROWS.mine() + (ROLES[role] || ROLES.look)[4].map(k => ROWS[k]()).join(''); }
+function home() { $('#shelfnote').textContent = ''; bill(); rows(); if (!role) whom(true); }
+$('#rows').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (b.classList.contains('arw')) { const r = b.parentNode.querySelector('.rail'); r.scrollBy({ left: (b.classList.contains('l') ? -1 : 1) * r.clientWidth * .8, behavior: calm() ? 'auto' : 'smooth' }); }
+  else if (d.open) { open(load0(d.open)); location.hash = 'film'; }
+  else if (d.pack) preset(d.pack, d.angle);
+  else if (d.go) goTo(d.go);
+  else if (d.del) { if (!d.sure) { d.sure = 1; b.textContent = 'Delete for good?'; b.onblur = () => rows(); return; } b.onblur = null; const t = mine.find(x => x.id === d.del); mine = mine.filter(x => x.id !== d.del); store.set('ri.lib', mine); try { localStorage.removeItem('ri.tr.' + d.del); } catch {} if (p.id === d.del) open(load0()); if(job?.id===d.del){job=null;pill();} rows(); you(`Deleted “${t ? t.title.en : 'a story'}”`); toast('Deleted.'); }
+};
+const goTo = g => { if (g === 'replay') return replayRun(); if (g === 'file') return $('#file').click(); if (g === 'making') open(load0(RI.geminiSample.id)); if (g === 'memory') open(load0(RI.geminiSample.id)); location.hash = g; };
+// Point at a card and it plays through its own shots
+let pv = 0; const pvStop = () => { clearInterval(pv); pv = 0; $$('.lc[data-on]').forEach(b => { b.querySelector('.fr').innerHTML = b._was; b.removeAttribute('data-on'); }); };
+if (matchMedia('(hover:hover)').matches) { $('#main').addEventListener('mouseover', e => { const b = e.target.closest('.lc[data-open]'); if (!b || b.dataset.on || calm()) return; pvStop(); const q = load0(b.dataset.open), T = RI.timeline(q), c = cast(q), f = b.querySelector('.fr'); let i = 0; b._was = f.innerHTML; b.dataset.on = 1; pv = setInterval(() => f.innerHTML = RI.stage.frame(T[i++ % T.length].shot, c, { aspect: '16:9' }), 1000); }); $('#main').addEventListener('mouseout', e => { const b = e.target.closest('.lc[data-on]'); if (b && !b.contains(e.relatedTarget)) pvStop(); }); }
+
+/* ---------- make a story ---------- */
 let opened = '';
+const GSAY = { drama: '3 episodes, about a minute each', picture: 'To read out loud', video: 'About a minute long', podcast: 'Just voices and sound', comic: 'Panels and speech bubbles' };
+const setForm = (b, persist = true) => { for (const n of ['pack', 'genre', 'audience', 'market']) { const r = $(`[name=${n}][value="${b[n]}"]`); if (r) r.checked = true; } if (persist) store.set('ri.brief', brief()); };
 function start() {
-  const f = store.get('ri.brief') || {}, cur = SHORT[f.pack] ? f.pack : 'taihang';
-  $('#packs').insertAdjacentHTML('beforeend', Object.keys(SHORT).map(id => `<label><input type="radio" name="pack" value="${id}" ${cur === id ? 'checked' : ''} aria-label="${esc(SHORT[id][1])}"><span class="tk">${baked(id, '')}</span></label>`).join(''));
-  const opt = (o, c) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === c ? 'selected' : ''}>${esc(v.en)}</option>`).join('');
-  $('#f-genre').innerHTML = opt(RI.genres, f.genre); $('#f-aud').innerHTML = opt(RI.audiences, f.audience || 'teen'); $('#f-market').innerHTML = opt(RI.markets, f.market || 'uk'); $('#f-angle').value = f.angle || ''; $('#f-own').value = f.own || ''; $('#notes').value=f.notes || ''; $('#research').open=!!f.notes;
-  $('#brief').onchange = () => { store.set('ri.brief', brief()); startProject(); }; $('#brief').oninput = () => store.set('ri.brief', brief());
-  $('#optb').onclick = () => $('#opts').showModal(); $('#optok').onclick = () => $('#opts').close(); $('#opts').onclick = e => { if (e.target === $('#opts')) $('#opts').close(); };
-  $('#opts').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('#opts').close(); } };
-  $('#watch0').onclick = () => { open(load0(demo(brief().pack))); location.hash = 'film'; theatre(0); };
+  const f = { pack: 'taihang', genre: 'drama', audience: 'teen', market: 'uk', ...((ROLES[role] || [])[3] || {}), ...(store.get('ri.brief') || {}) };
+  $('#packs').innerHTML = Object.keys(SHORT).map(id => `<label><input type="radio" name="pack" value="${id}" aria-label="${esc(SHORT[id][1])}"><span class="tk">${baked(id, '')}</span></label>`).join('');
+  const opt = (name, o, sub) => $('#o-' + name).innerHTML = Object.entries(o).map(([k, v]) => `<label><input type="radio" name="${name}" value="${k}"><b>${esc(v.en)}</b><span>${sub(k, v)}</span></label>`).join('');
+  opt('genre', RI.genres, k => GSAY[k] || ''); opt('audience', RI.audiences, (k, v) => `<span lang="zh">${v.zh}</span>`); opt('market', RI.markets, (k, v) => `<span lang="zh">${v.zh}</span>`);
+  $('[name=pack]').checked = $('[name=genre]').checked = $('[name=audience]').checked = $('[name=market]').checked = true; setForm(f, false);
+  $('#f-angle').value = f.angle || ''; $('#f-own').value = f.own || ''; $('#notes').value = f.notes || ''; $('#research').open = !!f.notes;
+  $('#brief').onchange = () => { store.set('ri.brief', brief()); makePage(); }; $('#brief').oninput = () => store.set('ri.brief', brief());
 }
-// The newest finished story for a legend: yours first, then ours
-const demo = pack => ([...mine, ...SHIP].find(x => x.pack === pack) || { id: { monkey: 'ex-palm' }[pack] || RI.sample.id }).id;
-const brief = () => ({ pack: ($('[name=pack]:checked') || {}).value, own: $('#f-own').value.trim(), notes:$('#notes').value.trim(), genre: $('#f-genre').value, audience: $('#f-aud').value, market: $('#f-market').value, angle: $('#f-angle').value.trim() });
-function startProject() {
-  const b = brief(), k = RI.packs[b.pack]; room(ROOM[b.pack]); $('#az').textContent = SHORT[b.pack][0]; $('#ah').textContent = SHORT[b.pack][1]; $('#ownrow').hidden = !!k;
-  $('#ab').textContent = k ? k.blurb : 'Name a subject for web research, or add your own notes. You review the evidence.';
-  $('#setline').textContent = `${RI.genres[b.genre].en} for ${RI.audiences[b.audience].en.toLowerCase()} in ${{ hk: 'Hong Kong', uk: 'the UK', us: 'the US', pt: 'Portugal', my: 'Malaysia' }[b.market] || RI.markets[b.market].en}.`;
-  $('#watch0 span').textContent = `Watch ${load0(demo(b.pack)).title.en}`;
-  if (opened !== b.pack + shape()) { const first = !opened; opened = b.pack + shape(); paint($('#hpic'), ...scene0(b.pack), first, .16); }
-  shelf();
+const brief = () => { const v = n => ($(`[name=${n}]:checked`) || {}).value; return { pack: v('pack'), own: $('#f-own').value.trim(), notes: $('#notes').value.trim(), genre: v('genre'), audience: v('audience'), market: v('market'), angle: $('#f-angle').value.trim() }; };
+const preset = (pack, angle) => { setForm({ ...brief(), pack }); $('#f-angle').value = angle || ''; store.set('ri.brief', brief()); location.hash = 'make'; };
+const argued = fs => fs.filter(f => f.s === 'conflict' || f.s === 'settled').length;
+function makePage() {
+  const b = brief(), k = RI.packs[b.pack], g = RI.genres[b.genre], m = RI.markets[b.market], fs = k ? Object.values(k.facts) : []; room(ROOM[b.pack]); $('#ownrow').hidden = !!k; $('#runnote').textContent = '';
+  $('#todo').innerHTML = [k ? `Read ${fs.length} facts from ${Object.keys(k.sources).length} sources. ${argued(fs) || 'None'} ${argued(fs) === 1 ? 'is' : 'are'} argued over.` : 'Search the web for sources, or use the notes you paste in.', 'Choose the characters, the rules and the heart of the story.', `Write ${g.parts === 1 ? 'it' : many(g.parts, g.unit.toLowerCase())} in Chinese, English and Portuguese.`, 'Check every line, the plot and the translations.', 'Send anything wrong back to be fixed.', `Draw every shot, check the rules for ${esc(m.en === 'United Kingdom' ? 'the UK' : m.en === 'United States' ? 'the US' : m.en)} and pack the files.`].map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('');
+  $('#ideas').innerHTML = (ANGLES[b.pack] || []).map(a => `<button type="button" data-idea="${esc(a)}">${esc(a)}</button>`).join('');
+  if (opened !== b.pack || !$('#ppic .lay')) { opened = b.pack; const [s, c] = scene0(b.pack); wet($('#ppic'), s.stage); lay($('#ppic'), RI.stage.frame(s, c, { aspect: '16:9' })); }
 }
+$('#ideas').onclick = e => { const b = e.target.closest('[data-idea]'); if (b) { $('#f-angle').value = b.dataset.idea; store.set('ri.brief', brief()); $('#f-angle').focus(); } };
 function system() {
-  const s = RI.sample, ln = (a, b, d) => s.episodes[a].scenes[b].lines[d], M = [['a', 'Attested', 'Links to a primary or corroborated source. Check that the evidence supports the wording.', ln(2, 1, 0)], ['d', 'Disputed', 'Sources differ, or only one says so. Tell it, but don’t claim it.', ln(0, 1, 0)], ['i', 'Invented', 'A creative addition. Document the author and review rights before licensing.', ln(2, 2, 3)]];
+  const s = RI.sample, ln = (a, b, d) => s.episodes[a].scenes[b].lines[d], M = [['a', 'Sourced', 'The sources agree on it. Someone should still read them. The files call this “attested”.', ln(2, 1, 0)], ['d', 'Argued over', 'The sources disagree, or only one says so. Tell it, but don’t claim it. The files call this “disputed”.', ln(0, 1, 0)], ['i', 'Made up', 'Somebody imagined it, so somebody may own it. Get the rights checked before you license it. The files call this “invented”.', ln(2, 2, 3)]];
   $('#marks').innerHTML = M.map(([m, n, d, l]) => `<div class="row mrk">${mk(m)}<div><h3>${n}</h3><p style="margin-top:4px">${d}</p></div><div><q><span lang="zh">${esc(l.zh)}</span><span>${esc(l.en)}</span></q><p class="n">${l.note ? esc(l.note) : 'Cho is our character, so this line belongs to the writer.'}</p></div></div>`).join('');
 }
-// Every finished story, as a row of stills
-const heroShot = (q, t) => q.id === RI.sample.id ? t.find(x => x.id === '3.1A') || t[0] : t.find(x => x.shot.stage.items.some(i => ['fox', 'python', 'dragon', 'pillars'].includes(i.p)) && x.shot.stage.items.some(i => i.c)) || t.find(x => x.shot.stage.items.filter(i => i.c).length > 1 && ['LS', 'ELS'].includes(x.shot.size)) || t[0];
-const still = {}, card = q => { const own = !shipped(q.id), k = q.id + (own ? (q.edits || []).length : ''); if (!still[k]) { const t = RI.timeline(q); still[k] = RI.stage.frame(heroShot(q, t).shot, cast(q), { aspect: '16:9' }); } return `<div class="it"><button type="button" data-open="${esc(q.id)}" aria-label="Open ${esc(q.title.en)}"><div class="fr pap">${still[k]}</div><p><b>${esc(q.title.en)}</b></p><p>${q.id===RI.geminiSample.id?'Gemini example · ':''}${gen(q).en}${q.episodes.length > 1 ? ', ' + many(q.episodes.length, gen(q).unit.toLowerCase()) : ''}</p></button>${own ? `<button type="button" class="del" data-del="${esc(q.id)}">Delete</button>` : ''}</div>`; };
-function shelf() {
-  $('#shelf').innerHTML = [...mine, ...SHIP].map(q => { try { return card(q); } catch { return ''; } }).join('') + '<div class="it"><button type="button" id="openf"><div class="fr add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><p><b>Open a Story File</b></p><p>A project file saved from Share</p></button></div>';
-}
-$('#shelf').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.open) { open(load0(d.open)); location.hash = 'film'; }
-  else if (d.del) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Delete for good?'; b.onblur = () => shelf(); return; } b.onblur = null; mine = mine.filter(x => x.id !== d.del); store.set('ri.lib', mine); if (p.id === d.del) open(load0()); startProject(); }
-  else $('#file').click();
-};
 $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.episodes) || !Array.isArray(j.characters) || !j.title) throw 0; if(!Object.hasOwn(RI.packs,j.pack)) {
       const data=j.packData;
       if(j.pack!=='web' || !data?.facts || !data?.sources) throw 0;
-      data.kind='unclear';data.deny=[];data.text='';
+      data.kind='unclear';data.deny=[];data.claims=[];data.text='';
       for(const fact of Object.values(data.facts)) {
-        if(!Array.isArray(fact.src) || typeof fact.en!=='string') throw 0;
+        if(!Array.isArray(fact.src) || typeof fact.en!=='string' || fact.src.some(id=>typeof id!=='string'||!Object.hasOwn(data.sources,id))) throw 0;
+        fact.nums=fact.en.match(/\d+/g)||[];
         fact.s='web';
       }
     }
     if(!Object.hasOwn(RI.markets,j.market) || !Object.hasOwn(RI.genres,j.genre) || !Object.hasOwn(RI.audiences,j.audience)) throw 0;
     const { project: q } = RI.normalise(j);
     if(!q.episodes.every(e=>e.scenes.length && e.scenes.every(s=>s.lines.length && s.shots.length)))throw 0; if (!RI.timeline(q).length) throw 0; q.edits = (Array.isArray(j.edits) ? j.edits : []).map(x => ({ at: String(x.at), line: String(x.line), what: String(x.what) })); q.id = 'file-' + Date.now().toString(36); open(q); const ok = save(); location.hash = 'film'; if (!ok) flash.msg = FULL; }
-  catch { $('#shelfnote').textContent = 'That is not a Red Inkstone project file. Look for the .json you saved from Share.'; }
+  catch { $('#shelfnote').textContent = 'That is not a Red Inkstone project file. Look for the .json you saved from Files.'; }
 };
 const projects = () => { $('#story').textContent = p.title.en; };
 
@@ -111,20 +177,27 @@ const projects = () => { $('#story').textContent = p.title.en; };
 const srcLinks = cites => { const k = RI.packOf(p), ids = [...new Set(cites.flatMap(c => k.facts[c]?.src||[]))]; return ids.map(i => k.sources[i] && /^https:\/\//.test(k.sources[i].url) ? `<a href="${esc(k.sources[i].url)}" target="_blank" rel="noopener" title="${esc(k.sources[i].t)}">${esc(short(k.sources[i].by))}</a>` : '').filter(Boolean).join(', '); };
 const short = s => ({ 'HKSAR Government': 'ICH Office', 'The Education University of Hong Kong': 'EdUHK', 'CUHK Department of English': 'CUHK', 'Cathay, interviews with the troupe': 'Cathay', 'Hong Kong Free Press / AFP': 'HKFP', 'The Young Reporter, HKBU': 'HKBU', 'Marie Claire Taiwan': 'Marie Claire', 'CUHK Institute of Chinese Studies': 'CUHK', 'Education Bureau, HKSAR': 'EDB' }[s] || s);
 let nowScene = '', eye = null;
+function summary(ab) {
+  const F = [['logline', 'Summary'], ['spirit', 'Core idea']];
+  $('#about2').innerHTML = `<details ${ab.length ? 'open' : ''}><summary>Summary and core idea</summary>${ab.map(i => `<p class="bug">${esc(i.msg)} ${esc(i.fix || '')}</p>`).join('')}${F.map(([k, n]) => `<label>${n}<textarea rows="2" data-sum="${k}" class="${cls(lang)}">${esc(L(p[k] || {}))}</textarea></label>`).join('')}</details>`;
+}
+$('#about2').onchange = e => { const k = e.target.dataset.sum, v = e.target.value.trim(); if (!k || !v || v === L(p[k] || {})) return; push(); const old = L(p[k] || {}); p[k] = { ...p[k], [lang]: v }; log(k === 'logline' ? 'summary' : 'core idea', `${LANG[lang]} rewritten from “${old}” to “${v}”`); save(); script(); checked(); };
 function script() {
   const e = p.episodes.find(x => x.n === ep) || p.episodes[0]; ep = e.n; const r = RI.rights(p), iss = issues(), bad = Object.keys(iss).length;
   room(FIELD[(ep - 1) % 4]); projects(); $('#se').textContent = L(e.title); $('#se').className = cls(lang);
   $('#key').innerHTML = ['a', 'd', 'i'].map(m => `<span>${mk(m)}${r.count[m]} ${MK[m].toLowerCase()}</span>`).join('');
   seg($('#eps'), Object.fromEntries(p.episodes.map(x => [x.n, `${unit()} ${x.n}`])), ep, k => { ep = +k; editing = null; script(); scrollTo(0, 0); }); $('#eps').hidden = p.episodes.length < 2;
-  $('#status').textContent = flash.msg || (bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} attention.` : 'No automated flags. Review sources before publishing.'); $('#status').style.color = bad && !flash.msg ? 'var(--proof)' : '';
+  const ab = RI.about(p), sum = ab.length ? (bad ? 'So does the summary.' : 'The summary needs attention.') : '';
+  $('#status').textContent = flash.msg || (bad || sum ? [bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} attention.` : '', sum].filter(Boolean).join(' ') : 'Nothing flagged. Read the sources before you publish.'); $('#status').style.color = (bad || sum) && !flash.msg ? 'var(--proof)' : '';
+  summary(ab);
   $('#ask').placeholder = `Ask for a change${isSample() ? ': make Hoi’s guilt clearer' : ''}`; $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
   $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2>` + s.lines.map((l, li) => {
     const id = `${e.n}.${si + 1}.${li + 1}`, b = iss[id], who = l.t === 'd' ? RI.nameOf(p, l.who, lang) : '', src = srcLinks(l.cite || []);
     const evidence = (l.cite||[]).map(key=>RI.packOf(p).facts[key]).filter(Boolean)
       .map(f=>'<p><b>'+esc(f.s)+'</b> · '+esc(f.en)+'</p>').join('');
     const evidencePanel=evidence?'<details class="evidence"><summary>Check evidence</summary>'+evidence+'</details>':'';
-    const note = b ? b.map(x => `<p class="bug">${esc(x.msg)}${x.fix ? ` ${esc(x.fix)}` : ''}</p>`).join('') : `${l.note ? `<p>${esc(l.note)}</p>` : ''}${src ? `<p>${l.p === 'd' ? 'See' : 'From'} ${src}</p>` : ''}`;
-    return `<div class="ln ${b ? 'bad' : ''}" id="l-${id}" data-s="${si}" data-l="${li}"><button class="mark" data-mark="${id}" title="${MK[l.p]}. Change mark" aria-label="${MK[l.p]}. Change mark">${mk(l.p)}</button><div class="body">${who ? `<span class="who ${cls(lang)}">${esc(who)}</span>` : ''}${editing === id ? `<label class="sr" for="edt">Edit line</label><textarea id="edt" class="${cls(lang)}">${esc(L(l))}</textarea><div style="display:flex;gap:18px;margin-top:8px"><button type="button" class="btn sm" data-save="${id}">Save</button><button class="txt" data-cancel>Cancel</button></div>` : `<p class="t ${cls(lang)} ${l.t === 'a' ? 'act' : ''}" ${lang !== 'en' ? `lang="${lang === 'zh' ? 'zh-HK' : 'pt'}"` : ''}>${esc(L(l))}</p>`}</div><div class="note">${note}${evidencePanel}</div>${editing === id ? '' : `<button class="txt ed" data-edit="${id}">Edit</button>`}</div>`;
+    const note = b ? b.map(x => `<p class="bug">${esc(RI.plain(x.msg))}${x.fix ? ` ${esc(RI.plain(x.fix))}` : ''}</p>`).join('') : `${l.note ? `<p>${esc(l.note)}</p>` : ''}${src ? `<p>${l.p === 'd' ? 'See' : 'From'} ${src}</p>` : ''}`;
+    return `<div class="ln ${b ? 'bad' : ''}" id="l-${id}" data-s="${si}" data-l="${li}"><button class="mark" data-mark="${id}" title="${MK[l.p]}. Change mark" aria-label="${MK[l.p]}. Change mark">${mk(l.p)}</button><div class="body">${who ? `<span class="who ${cls(lang)}">${esc(who)}</span>` : ''}${editing === id ? `<label class="sr" for="edt">Edit line</label><textarea id="edt" class="${cls(lang)}">${esc(L(l))}</textarea><label class="spk">Speaker <select id="edw"><option value="">Nobody, this is action</option>${p.characters.map(c => `<option value="${esc(c.id)}" ${l.t === 'd' && l.who === c.id ? 'selected' : ''}>${esc(RI.nameOf(p, c.id, 'en'))}</option>`).join('')}</select></label><div style="display:flex;gap:18px;margin-top:8px"><button type="button" class="btn sm" data-save="${id}">Save</button><button class="txt" data-cancel>Cancel</button></div>` : `<p class="t ${cls(lang)} ${l.t === 'a' ? 'act' : ''}" ${lang !== 'en' ? `lang="${lang === 'zh' ? 'zh-HK' : 'pt'}"` : ''}>${esc(L(l))}</p>`}</div><div class="note">${note}${evidencePanel}</div>${editing === id ? '' : `<button class="txt ed" data-edit="${id}">Edit</button>`}</div>`;
   }).join('') + '</section>').join('');
   flash = {}; watch();
 }
@@ -138,20 +211,20 @@ function watch() { eye && eye.disconnect(); if (innerWidth > 1080 || scrollY < 1
 $('#lines').addEventListener('focusin', e => lookAt(e.target.closest('.ln'))); $('#lines').addEventListener('mouseover', e => { if (innerWidth > 1080) lookAt(e.target.closest('.ln')); });
 $('#from').onclick = () => theatre(Math.max(0, RI.timeline(p).findIndex(x => x.id === $('#from').dataset.id)), true);
 const find = id => RI.allLines(p).find(x => x.id === id), push = () => { undo.push(clone(p)); if (undo.length > 30) undo.shift(); };
-const log = (line, what) => { p.edits = p.edits || []; const d = new Date(); p.edits.push({ at: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, line, what }); };
+const log = (line, what) => { p.edits = p.edits || []; const d = new Date(); you(`${/^\d/.test(line) ? 'Line ' + line : 'The ' + line}: ${what}`); p.edits.push({ at: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, line, what }); };
 $('#lines').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.edit) { editing = d.edit; script(); $('#edt').focus(); }
   else if ('cancel' in d) { editing = null; script(); }
-  else if (d.save) { const x = find(d.save), v = $('#edt').value.trim(); if (v && v !== L(x.l)) { push(); const old = L(x.l); x.l[lang] = v; log(d.save, `${LANG[lang]} rewritten from “${old}” to “${v}”`); save(); } editing = null; script(); }
-  else if (d.mark) { const x = find(d.mark), n = { a: 'd', d: 'i', i: 'a' }[x.l.p]; push(); log(d.mark, `Mark changed from ${MK[x.l.p].toLowerCase()} to ${MK[n].toLowerCase()}`); x.l.p = n; save(); flash.msg = `Line ${d.mark} is now ${MK[n].toLowerCase()}.`; script(); const m = $(`[data-mark="${d.mark}"]`); m && m.focus({ preventScroll: true }); }
+  else if (d.save) { const v = $('#edt').value.trim(), w = $('#edw').value, was = find(d.save).l, text = v && v !== L(was), who = w !== (was.t === 'd' ? was.who : ''); if (text || who) { push(); const x = find(d.save); if (text) { log(d.save, `${LANG[lang]} rewritten from “${L(x.l)}” to “${v}”`); x.l[lang] = v; } if (who) { x.l.t = w ? 'd' : 'a'; if (w) { x.l.who = w; if (x.s && x.s.cast && !x.s.cast.includes(w)) x.s.cast.push(w); } else delete x.l.who; log(d.save, w ? `Speaker set to ${RI.nameOf(p, w, 'en')}` : 'Changed from speech to action'); } save(); editing = null; script(); checked(); } else { editing = null; script(); } }
+  else if (d.mark) { const x = find(d.mark), n = { a: 'd', d: 'i', i: 'a' }[x.l.p]; push(); log(d.mark, `Mark changed from ${MK[x.l.p].toLowerCase()} to ${MK[n].toLowerCase()}`); x.l.p = n; save(); flash.msg = `Line ${d.mark} is now ${MK[n].toLowerCase()}.`; script(); checked(); const m = $(`[data-mark="${d.mark}"]`); m && m.focus({ preventScroll: true }); }
 };
-$('#undo').onclick = () => { p = undo.pop(); save(); editing = null; script(); };
+$('#undo').onclick = () => { p = undo.pop(); save(); editing = null; script(); you('Undid the last change'); checked(); };
 // Four realistic mistakes: a unit slip from real press coverage, a contested count, a broken custom, an anachronism
 $('#plant').onclick = () => {
   push(); ep = 3; editing = null; const q = p.episodes[2].scenes; Object.assign(q[1].lines[0], { en: 'A 67-foot dragon, planted with 72,000 sticks of incense, catches light one point at a time.', zh: '六十七呎長的火龍，插滿七萬二千枝香，一點一點亮起。', pt: 'Um dragão de 67 pés, cravado com 72.000 paus de incenso, acende-se ponto a ponto.', cite: ['length', 'incense'], p: 'a' });
-  Object.assign(q[1].lines[3], { zh: '阿草抬起火龍，咬着手電筒。', en: 'Cho carries the dragon, a flashlight between her teeth.', pt: 'Cho carrega o dragão, com uma lanterna elétrica entre os dentes.' }); script(); const n = Object.values(issues()).flat().length;
-  $('#status').textContent = `Planted 4 errors in 2 lines. The checker raised ${n} flags. Undo to restore.`; $('#status').style.color = 'var(--proof)'; $('#l-3\\.2\\.1').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  Object.assign(q[1].lines[3], { zh: '阿草抬起火龍，咬着手電筒。', en: 'Cho carries the dragon, a flashlight between her teeth.', pt: 'Cho carrega o dragão, com uma lanterna elétrica entre os dentes.' }); script(); const n = Object.values(issues()).flat().length; you('Planted four mistakes in two lines'); checked();
+  $('#status').textContent = `You planted 4 mistakes in 2 lines. The checks raised ${n} flags. Press Undo to put it back.`; $('#status').style.color = 'var(--proof)'; $('#l-3\\.2\\.1').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 };
 const NOPE = () => window.claude && claude.standalone ? 'No writing model is connected. Stop the server, run “npm run setup”, then start it again. Every finished story works without one.' : 'Live writing needs a signed-in Claude viewer, which this view doesn’t have. Every finished story works in full.';
 const errText = e => ({ rate_limited: `${AI()} is busy or your usage limit is reached. Wait a little, then try again.`, not_granted: 'Permission to use Claude was declined. Press the button again to allow it.' }[e && e.code] || (e && e.message) || 'The run stopped. Try again.');
@@ -166,7 +239,7 @@ function compareEdits(r,request,baseline) {
     const lines=l=>'<p class="old">'+esc(L(old,l))+'</p><p class="new">'+esc(L(next,l))+'</p>';
     return '<article><small>Line '+esc(id)+' · '+MK[old.p]+' → '+MK[next.p]+'</small>'+lines(lang)+
       '<details><summary>Other languages</summary>'+Object.keys(LANG).filter(l=>l!==lang).map(l=>lines(l)).join('')+'</details>'+
-      checks.filter(x=>x.line===id).map(x=>'<p class="warn">'+esc(x.msg)+'</p>').join('')+'</article>';
+      checks.filter(x=>x.line===id).map(x=>'<p class="warn">'+esc(RI.plain(x.msg))+'</p>').join('')+'</article>';
   }).join('');
   $('#discard').onclick=()=>dialog.close();
   $('#applyChanges').onclick=()=>{
@@ -174,7 +247,7 @@ function compareEdits(r,request,baseline) {
     if(JSON.stringify(p)!==baseline) { $('#status').textContent='The story changed. Request a new revision.';return; }
     push(); p=r.project; log(r.changed.join(', '),AI()+' revision · '+request);
     flash.msg=many(r.changed.length,'line')+' changed. Use Undo to revert.';
-    save(); $('#ask').value=''; editing=null; script();
+    save(); $('#ask').value=''; editing=null; script(); checked();
     document.getElementById('l-'+r.changed[0])?.scrollIntoView({block:'center'});
   };
   dialog.showModal(); dialog.scrollTop=0;
@@ -186,49 +259,95 @@ $('#askf').onsubmit=async e=>{
   if(!request)return $('#ask').focus();
   if(!cap.sample){$('#status').textContent=NOPE();return;}
   const baseline=JSON.stringify(p), part=ep;
-  const ctrl=revising=new AbortController();
+  const ctrl=revising=new AbortController(), told=tell({who:'ai',by:AI(),text:`Asked for a change: “${request}”`}), t1=performance.now();
   $('#askb').textContent='Cancel';$('#ask').readOnly=true;
   $('#status').textContent=AI()+' is drafting changes…';
   try {
     const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal);
+    told({ms:performance.now()-t1,detail:[r.reply,...r.changed.map(id=>'Line '+id+' would change')]});
     if(ctrl.signal.aborted || view!=='script')return;
     if(JSON.stringify(p)!==baseline || part!==ep){$('#status').textContent='The script changed. Request a new revision.';return;}
     if(!r.changed.length){$('#status').textContent=r.reply||'No changes suggested.';return;}
     $('#status').textContent='Original script kept until you apply changes.';
     compareEdits(r,request,baseline);
-  } catch(x) { $('#status').textContent=ctrl.signal.aborted?'Revision cancelled.':errText(x); }
+  } catch(x) { told({state:'bad',ms:performance.now()-t1,detail:[errText(x)]}); $('#status').textContent=ctrl.signal.aborted?'Revision cancelled.':errText(x); }
   finally { revising=null; $('#askb').textContent='Revise';$('#ask').readOnly=false; }
 };
 
-/* ---------- live run: watch it being made ---------- */
-const STEPS = [['look', 'Look up sources', 'Reading the sources'], ['world', 'Build the world', 'Casting the story'], ['write', 'Write the script', 'Writing'], ['check', 'Check every line', 'Checking every line'], ['repair', 'Repair what failed', 'Repairing'], ['draw', 'Draw the film', 'Drawing the film'], ['review', 'Review rights and market', 'Reviewing the rights']];
-let rushT = 0; const rushStop = () => { clearInterval(rushT); $('#rush').textContent = ''; };
+/* ---------- the control room: watch it being made ---------- */
+const STEPS = [['look', 'Look it up', 'Reading the sources'], ['world', 'Choose the cast', 'Choosing the characters'], ['write', 'Write', 'Writing'], ['check', 'Check', 'Checking every line'], ['repair', 'Fix', 'Fixing what failed'], ['draw', 'Draw', 'Drawing the film'], ['review', 'Review', 'Checking rules and rights'], ['pack', 'Pack', 'Packing the files']];
+let rushT = 0, lastDraft = null, runLog = [], clockT = 0, t00 = 0, fast = false; const rushStop = () => { clearInterval(rushT); $('#rush').textContent = ''; };
+const draftOf = d => { try { return RI.normalise(clone(d)).project; } catch { return null; } };
 // Show each finished part while the next one is being written
 function rushes(draft) {
-  let q; try { q = RI.normalise(clone(draft)).project; } catch { return; } const R = RI.timeline(q).filter(x => x.ep.n === q.episodes.length), c = Object.fromEntries(q.characters.map(x => [x.id, x])); if (!R.length) return; let i = 0;
-  const next = () => { const x = R[i++ % R.length], l = x.lines.find(l => l.t === 'd') || x.lines[0]; paint($('#rpic'), x.shot, c); $('#rush').textContent = l ? (l.who ? RI.nameOf(q, l.who, 'en') + ': ' : '') + l.en : ''; }; clearInterval(rushT); next(); rushT = setInterval(next, 5200);
+  const q = draftOf(draft); if (!q) return; const c = cast(q), n = q.episodes.length, e = q.episodes[n - 1];
+  $('#sofar').innerHTML = `<h2>The story so far</h2><p style="margin-top:4px"><b>${esc(q.title.en)}</b> <span lang="zh">${esc(q.title.zh)}</span>. ${esc(q.logline.en)}</p><div class="cs">${q.characters.filter(x => x.look).map((x, i) => `<figure>${RI.stage.portrait(x, { box: x.age < 14 ? '-80 -236 160 160' : '-95 -330 190 190' })}<figcaption>${esc(x.en)}</figcaption></figure>`).join('')}</div>${e ? `<div class="ls"><h3>${gen(q).unit} ${e.n}: ${esc(e.title.en)}</h3>${e.scenes.flatMap(s => s.lines).map((l, i) => `<p style="animation-delay:${Math.min(i * 90, 1400)}ms">${mk(l.p)}<span>${l.t === 'd' ? `<b>${esc(RI.nameOf(q, l.who, 'en'))}</b> ` : ''}${esc(l.en)}</span></p>`).join('')}</div>` : ''}`;
+  const R = RI.timeline(q).filter(x => x.ep.n === n); if (!R.length) return; let i = 0;
+  const next = () => { const x = R[i++ % R.length], l = x.lines.find(l => l.t === 'd') || x.lines[0]; paint($('#rpic'), x.shot, c, false, .06, '16:9'); $('#rush').textContent = l ? (l.who ? RI.nameOf(q, l.who, 'en') + ': ' : '') + l.en : ''; }; clearInterval(rushT); next(); rushT = setInterval(next, 3600);
 }
+const counts = (log, draft) => { const s = (f, k) => log.reduce((a, e) => a + (f(e) ? k ? +e[k] || 0 : 1 : 0), 0); return [['Facts read', s(e => e.facts, 'facts')], ['Lines written', draft ? draft.episodes.reduce((a, e) => a + e.scenes.reduce((b, c) => b + c.lines.length, 0), 0) : 0], ['Checks run', s(e => e.found !== undefined)], ['Drafts sent back', s(e => e.state === 'back')], ['Things fixed', s(e => e.fixed, 'fixed')], ['Times we asked the AI', s(e => e.who === 'ai')]]; };
+const tiles = c => c.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('');
+function runView() { if (!job) { history.replaceState(null, '', '#make'); return route(); } show('run'); room(ROOM[job.pack] || ROOM.web); if (lastDraft && job.state !== 'stopped') rushes(lastDraft); }
 $('#brief').onsubmit = e => { e.preventDefault(); write(brief()); };
-async function write(b,progress={}) {
-  if (abort) return;
-  if (b.pack === 'own' && b.notes?.split(/\r?\n/).filter(x=>x.trim()).length>14) { $('#runnote').textContent='Use up to 14 research notes.'; return; }
+$('#replay').onclick = $('#replay2').onclick = () => replayRun();
+// A run carries on while you look at other pages. The pill says how it is going and takes you back.
+let job = null;
+function pill() {
+  const text = { on: $('#runtitle').textContent, stopped: 'The run stopped', ready: 'Your story is ready' }[job && job.state];
+  $('#job').hidden = !text || view === 'run'; if (text) $('#jobt').textContent = text; $('#job').dataset.state = job ? job.state : '';
+}
+$('#job').onclick = () => { if (job && job.state === 'ready') seeIt(); else location.hash = 'run'; };
+function seeIt(play) { const {id,replay} = job; job = null; open(load0(id)); flash.fresh = !replay && !shipped(id); autoplay = !!play; if (location.hash === '#film') route(); else location.hash = 'film'; }
+$('#seeit').onclick = () => seeIt(true);
+$('#fast').onclick = () => { fast = !fast; $('#fast').textContent = fast ? 'Normal speed' : 'Speed up'; };
+addEventListener('beforeunload', e => { if (abort && job && !job.replay) e.preventDefault(); });
+function write(b, progress = {}) {
+  if (abort) { location.hash = 'run'; return; }
+  if (b.pack === 'own' && b.notes?.split(/\r?\n/).filter(x => x.trim()).length > 14) { $('#runnote').textContent = 'Use up to 14 research notes.'; return; }
   if (b.pack === 'own' && !b.own) { $('#runnote').textContent = 'Name a subject first.'; return $('#f-own').focus(); }
   if (!cap.sample) { $('#runnote').textContent = cap.ready ? NOPE() : 'Connecting. Try again in a moment.'; return; }
-  $('#suggestions').hidden=!progress.suggestions;
-  if(progress.suggestions) $('#suggestions').srcdoc=progress.suggestions;
-  $('#retry').hidden=true;
-  $('#retry').onclick=()=>write(b,progress);
-  $('#runnote').textContent = ''; room(ROOM[b.pack] || ROOM.web); paint($('#rpic'), ...scene0(b.pack), true); rushStop(); $('#runtitle').textContent = 'Starting'; $('#steps').innerHTML = STEPS.map(([i, n]) => `<li data-i="${i}">${mk('i')}<b>${n}</b><span></span></li>`).join(''); $('#runsub').textContent = AI()+' is working on your story. Completed scenes will appear here.'; $('#stop').textContent = 'Stop'; show('run'); scrollTo(0, 0); abort = new AbortController(); const run = abort;
-  const ui = { suggestions(html) {
-    if (run!==abort) return;
-    const frame=$('#suggestions');
-    progress.suggestions=html;
-    frame.srcdoc=html;
-    frame.hidden=false;
-  }, step(i, s, t) { if (run !== abort) return; const li = $(`#steps [data-i=${i}]`); li.dataset.s = s; if (t !== undefined) li.lastElementChild.textContent = t; if (s === 'on') $('#runtitle').textContent = i === 'write' && t ? t.replace(/^Part (\d) of (\d): (.*)$/, 'Writing part $1 of $2') : STEPS.find(x => x[0] === i)[2]; }, peek(d) { if (run === abort) rushes(d); } };
-  try { const out = await RI.agent.run(cap.sample, b, ui, run.signal, progress); if (run !== abort) return; rushStop(); open(out); const saved=save(); abort = null; flash.fresh = saved; $('#retry').onclick=null; if (location.hash === '#film') route(); else location.hash = 'film'; }
-  catch (x) { if (run !== abort) return; abort = null; rushStop(); $('#runtitle').textContent = 'The run stopped';
-    $('#retry').textContent = progress.world?'Resume story':'Try again'; $('#retry').hidden = ['search_limit','bad_key','blocked'].includes(x?.code) || !!x?.status; $('#runsub').textContent = errText(x)+(progress.world?' The completed steps are kept until you leave this screen.':''); $('#stop').textContent = 'Back to Stories'; }
+  go(cap.sample, b, progress);
+}
+function replayRun() { if (abort) { location.hash = 'run'; return; } fast = false; $('#fast').textContent = 'Speed up'; go(RI.replay.model(() => fast ? .2 : 1), RI.replay.brief, {}, true); }
+async function go(sample, b, progress, replay) {
+  const g = RI.genres[b.genre], name = b.base ? b.base.title.en : b.pack === 'own' ? b.own : SHORT[b.pack] ? SHORT[b.pack][1] : 'your story';
+  $('#suggestions').hidden = !progress.suggestions; if (progress.suggestions) $('#suggestions').srcdoc = progress.suggestions;
+  $('#retry').hidden = $('#seeit').hidden = true; $('#retry').onclick = () => replay ? replayRun() : write(b, progress); $('#runnote').textContent = ''; $('#fast').hidden = !replay; $('#rnote').hidden = !replay; $('#rnote').textContent = replay ? 'This is a replay. The first drafts are real Gemini answers. The better ones were edited later, with AI help. The checks are running right now.' : '';
+  room(ROOM[b.pack] || ROOM.web); { const [s, c] = scene0(b.pack); wet($('#rpic'), s.stage); lay($('#rpic'), RI.stage.frame(s, c, { aspect: '16:9' }), true); } rushStop(); $('#runtitle').textContent = 'Starting'; $('#runsub').textContent = `${g.en} about ${name}, for ${RI.audiences[b.audience].en.toLowerCase()}${b.angle ? '. “' + b.angle.replace(/[.]$/, '') + '”' : ''}.`;
+  $('#steps').innerHTML = STEPS.map(([i, n]) => `<li data-i="${i}"><b>${n}</b><span></span></li>`).join(''); $('#feed').innerHTML = ''; $('#sofar').innerHTML = ''; $('#stop').textContent = 'Stop';
+  abort = new AbortController(); const run = abort; job = { state: 'on', pack: b.pack, replay }; lastDraft = null; runLog = []; $('#stats').innerHTML = tiles(counts(runLog)); t00 = Date.now(); clearInterval(clockT);
+  const badge = () => { const s = Math.round((Date.now() - t00) / 1000); $('#live').textContent = `${replay ? 'Replay' : 'Live'} ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }; $('#live').className = 'live'; badge(); clockT = setInterval(badge, 1000);
+  you(replay ? 'Started the full run' : `Asked for a ${g.en.toLowerCase()} about ${name}`); if (location.hash === '#run') route(); else location.hash = 'run';
+  // The checks take milliseconds. Show them one after another, so people can follow what happened.
+  // Retry keeps the provider calls from earlier attempts in the final Making of record.
+  if (progress.history?.length) {
+    runLog = progress.history.slice();
+    $('#feed').innerHTML = runLog.map(item).join('');
+  }
+  const Q = [], seen = runLog.slice(); let going = false, idle = null; const pump = () => { if (run !== abort) { Q.length = 0; idle?.(); return; } const f = Q.shift(); if (!f) { going = false; idle && idle(); return; } going = true; f(); setTimeout(pump, calm() ? 0 : fast ? 60 : 260); }, soon = f => { Q.push(f); if (!going) pump(); }, drained = () => going ? new Promise(y => idle = y) : Promise.resolve();
+  const tally = () => $('#stats').innerHTML = tiles(counts(seen, lastDraft && draftOf(lastDraft)));
+  const onto = x => { if (run !== abort) return; if (runLog.includes(x)) { if (seen.includes(x)) tally(); return; } runLog.push(x); soon(() => { const f = $('#feed'), low = f.scrollHeight - f.scrollTop - f.clientHeight < 90; seen.push(x); f.insertAdjacentHTML('beforeend', item(x)); if (low) f.scrollTop = f.scrollHeight; tally(); }); };
+  const ui = { log: e => tell(e.who === 'ai' ? { ...e, by: replay ? 'Gemini, saved answer' : AI() } : e, onto), suggestions(html) { if (run !== abort) return; const frame = $('#suggestions'); progress.suggestions = html; frame.srcdoc = html; frame.hidden = false; },
+    step(i, s, t) { soon(() => step1(i, s, t)); }, peek(d) { soon(() => { lastDraft = d; if (view === 'run') rushes(d); }); } };
+  const step1 = (i, s, t) => { const li = $(`#steps [data-i=${i}]`); if (!li) return; li.dataset.s = s; if (t !== undefined) li.lastElementChild.textContent = t; if (s === 'on') $('#runtitle').textContent = i === 'write' && t ? t.replace(/^Part (\d) of (\d): (.*)$/, `Writing part $1 of $2`) : STEPS.find(x => x[0] === i)[2]; pill(); };
+  const ended = () => { clearInterval(clockT); $('#fast').hidden = true; $('#live').classList.add('off'); };
+  try {
+    const out = await RI.agent.run(sample, b, ui, run.signal, progress); if (run !== abort) return; await drained(); if (run !== abort) return; abort = null; $('#retry').onclick = null; ended(); lastDraft = out;
+    // Keep the replay separate when this browser already has a personal edit of the example.
+    const fork = replay && !!store.get('ri.ed.' + RI.geminiSample.id);
+    const id = replay && !fork ? RI.geminiSample.id : out.id;
+    if (fork) {
+      out.title.en += ' (replay)';
+      out.writer = { provider:'Replay', source:'Saved Gemini draft with editorial corrections' };
+    }
+    store.set('ri.tr.' + id, runLog.map(({ who, tool, by, text, state, ms, detail, facts, found, fixed }) => ({ who, tool, by, text, state, ms: ms && +ms.toFixed(1), detail: (detail || []).slice(0, 8), facts, found, fixed }))); traces[id] = runLog.slice();
+    if (!replay || fork) { mine.unshift(clone(out)); if (!store.set('ri.lib', mine)) { flash.msg = FULL; toast(FULL, true); } }
+    // Stay here, so the whole record can be read, and offer the film
+    job = { state: 'ready', id, pack: b.pack, replay }; $('#runtitle').textContent = 'It’s ready'; $('#stats').innerHTML = tiles(counts(runLog, out)); if (view === 'run') { rushes(out); if (!calm() && document.activeElement === document.body) $('#seeit').focus({ preventScroll: true }); } $('#seeit').hidden = false; $('#stop').textContent = 'Back to Home'; pill(); if (view === 'start') rows();
+  } catch (x) {
+    if (run !== abort) return; await drained(); if (run !== abort) return; progress.history=runLog.slice(); abort = null; ended(); job = { state: 'stopped', pack: b.pack }; rushStop(); $('#runtitle').textContent = 'The run stopped'; pill();
+    $('#retry').textContent = replay ? 'Replay again' : progress.world ? 'Carry on from here' : 'Try again'; $('#retry').hidden = ['search_limit', 'bad_key', 'blocked'].includes(x?.code) || !!x?.status; $('#rnote').hidden = false; $('#rnote').textContent = errText(x) + (progress.world ? ' You can return to this run until you start another one or reload the page.' : ''); $('#stop').textContent = 'Back to Home';
+  }
 }
 // Tell the same world again in another form: same cast, same rules, same core idea
 { const o = (o, c) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === c ? 'selected' : ''}>${esc(v.en)}</option>`).join(''), d = $('#redo');
@@ -236,21 +355,21 @@ async function write(b,progress={}) {
   d.onclick = e => { if (e.target === d) d.close(); };
   $('#redof').onsubmit = e => { e.preventDefault(); if (!cap.sample) { $('#redonote').textContent = cap.ready ? NOPE() : 'Connecting. Try again in a moment.'; return; } d.close(); write({ base: clone(p), pack: p.pack, own: '', genre: $('#r-genre').value, audience: $('#r-aud').value, market: $('#r-market').value, angle: $('#r-angle').value.trim() }); }; }
 $('#stop').onclick = () => {
-  abort?.abort(); abort = null; rushStop();
-  if (location.hash!=='#start') location.hash='start';
-  else route();
+  const on = !!abort; abort?.abort(); abort = null; job = null; $('#retry').onclick=null; clearInterval(clockT); rushStop(); if (on) { you('Stopped the run'); toast('Stopped.'); }
+  location.hash = 'start';
 };
 
 /* ---------- film page ---------- */
 const secs = () => T.reduce((a, x) => a + x.dur, 0), span = s => `${Math.floor(s / 60) ? Math.floor(s / 60) + ' min ' : ''}${s % 60 ? s % 60 + ' s' : ''}`.trim();
 function film() {
-  T = RI.timeline(p); const c = cast(), con = RI.consistency(p), best = heroShot(p, T); room(ROOM[p.pack] || ROOM.web); projects();
-  $('#fz').textContent = p.title.zh; $('#fe').textContent = p.title.en; $('#fl').textContent = p.logline.en; $('#fm').textContent = `${flash.msg || (flash.fresh ? 'Just written and kept on your shelf.' : p.id===RI.geminiSample.id?'Saved Gemini example.':'')} ${gen().en}, ${p.episodes.length > 1 ? many(p.episodes.length, unit().toLowerCase()) + ', ' : ''}${p.genre === 'comic' ? many(T.length, 'panel') : span(secs())}.`.trim(); flash = {}; paint($('#fpic'), best.shot, c, true, .17);
-  $('#grid').innerHTML = p.episodes.map(e => { const i0 = T.findIndex(x => x.ep === e); return `<div class="eprow"><h2>${e.n}. ${esc(e.title.en)}</h2><div class="strip"><button class="t" data-shot="${i0}" aria-label="Play ${unit().toLowerCase()} ${e.n}"><span class="tk${pap()}">${epTicket(e)}</span></button>${T.map((x, i) => x.ep !== e ? '' : `<button data-shot="${i}" aria-label="Play from shot ${x.id}"><div class="fr pap">${RI.stage.frame(x.shot, c, { aspect: '16:9' })}</div><p>${esc(x.shot.alt)}.</p><p>${x.id}, ${x.shot.size}, ${x.dur} s</p></button>`).join('')}</div></div>`; }).join('');
+  T = RI.timeline(p); const c = cast(), con = RI.consistency(p); room(ROOM[p.pack] || ROOM.web); projects();
+  $('#fz').textContent = p.title.zh; $('#fe').textContent = p.title.en; $('#fl').textContent = p.logline.en; $('#fm').innerHTML = metaOf(p).map(x => `<span>${esc(x)}</span>`).join(''); $('#fnew').textContent = flash.msg || (flash.fresh ? 'Just written, and kept with your stories.' : p.id === RI.geminiSample.id ? 'Gemini wrote the first draft. It was edited afterwards, with AI help.' : ''); flash = {}; trail($('#fpic'), p); $('#more').innerHTML = rowOf('more', 'Watch something else', [...mine, ...SHIP].filter(x => x.id !== p.id).map(safe).join(''));
+  $('#grid').innerHTML = p.episodes.map(e => { const i0 = T.findIndex(x => x.ep === e); return `<div class="eprow"><h2>${e.n}. ${esc(e.title.en)}<small>${span(T.filter(x => x.ep === e).reduce((a, x) => a + x.dur, 0))}</small></h2><div class="strip"><button class="t" data-shot="${i0}" aria-label="Play ${unit().toLowerCase()} ${e.n}"><span class="tk${pap()}">${epTicket(e)}</span></button>${T.map((x, i) => x.ep !== e ? '' : `<button data-shot="${i}" aria-label="Play from shot ${x.id}"><div class="fr pap">${RI.stage.frame(x.shot, c, { aspect: '16:9' })}</div><p>${esc(x.shot.alt)}.</p><p>${x.id}, ${x.shot.size}, ${x.dur} s</p></button>`).join('')}</div></div>`; }).join('');
   const look = p.characters.filter(c => c.look), hold = { cho: ['hold', 'grass', 'joy'], hoi: ['hold', 'stick', 'calm'], chung: ['think', '', 'calm'], yan: ['drum', 'sticks', 'joy'] }, CT = [['#f3dd6b', '#0f7a57', '#fff6e0'], ['#f25aa8', '#1a2a80', '#ffe92e'], ['#ff7a1c', '#5a1147', '#ffd0e2'], ['#8fc7f2', '#c01d0c', '#fff6e0'], ['#9ad8c8', '#1b35b5', '#ffe14a'], ['#c79be8', '#0d5a50', '#ffe14a']];
   $('#cast').innerHTML = look.map((c, i) => { const h = hold[c.id] || ['stand', '', 'calm'], q = CT[i % 6]; return `<article class="ct pap" style="background:${q[0]}"><div class="pic">${RI.stage.portrait(c, { pose: h[0], hold: h[1], mood: h[2], box: c.age < 14 ? '-122 -282 244 298' : '-160 -374 320 390' })}</div><div class="nm" style="background:${q[1]};color:${q[2]}"><b lang="zh">${esc(c.zh)}</b><span>${esc(c.en)}</span></div><div class="st">${esc(c.role)}</div></article>`; }).join('');
   $('#cons').textContent = `Each person is drawn once and reused in all ${con.shots} shots, so a face or costume can’t change between scenes.${con.issues.length ? ` ${con.issues.length} continuity problem${con.issues.length > 1 ? 's are' : ' is'} open in the script.` : ''} ${con.events ? `${many(con.events, 'story event')} replayed in order, so nobody uses what they lost or knows what they were never told.` : ''}${con.open.length ? ` Still open at the end: ${con.open.map(o => o.thread).join(', ')}.` : ''}`;
 }
+$('#more').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.del) return; if (b.dataset.open) { open(load0(b.dataset.open)); route(); } else $('#rows').onclick(e); };
 $('#grid').onclick = e => { const b = e.target.closest('[data-shot]'); if (b) theatre(+b.dataset.shot, !b.classList.contains('t')); }; $('#play').onclick = () => theatre(0);
 
 /* ---------- the theatre ---------- */
@@ -306,12 +425,70 @@ const FS = { agreed: ['a', 'Sources agree'], primary: ['a', 'In the original tex
 let ff = 'all';
 function world() {
   const k = RI.packOf(p); room(ROOM[p.pack] || ROOM.web);
-  $('#rules').innerHTML = (p.rules || []).map(r => `<p class="row">${esc(r)}</p>`).join('');
   const f = Object.entries(k.facts), ord = { conflict: 0, settled: 1, single: 2, web: 3, agreed: 4, primary: 5 }, n = f.filter(([, x]) => ['conflict', 'settled'].includes(x.s)).length; $('#fh').textContent = n ? `${n} of ${f.length} facts are argued over` : `${f.length} facts behind the story`; $('#fp').textContent = n ? 'Most tools would pick one version and hide the argument. Here the script has to respect it.' : 'Each links to where it came from.';
-  const FF = { all: 'All', arg: 'Argued Over', one: 'One Source', ok: 'Agreed' }, pickF = { all: () => 1, arg: s => ['conflict', 'settled'].includes(s), one: s => ['single', 'web'].includes(s), ok: s => ['agreed', 'primary'].includes(s) }; if (!f.some(([, x]) => pickF[ff](x.s))) ff = 'all'; seg($('#ff'), Object.fromEntries(Object.entries(FF).filter(([q]) => f.some(([, x]) => pickF[q](x.s)))), ff, q => { ff = q; world(); });
+  const FF = { all: 'All', arg: 'Argued over', one: 'One source', ok: 'Agreed' }, pickF = { all: () => 1, arg: s => ['conflict', 'settled'].includes(s), one: s => ['single', 'web'].includes(s), ok: s => ['agreed', 'primary'].includes(s) }; if (!f.some(([, x]) => pickF[ff](x.s))) ff = 'all'; seg($('#ff'), Object.fromEntries(Object.entries(FF).filter(([q]) => f.some(([, x]) => pickF[q](x.s)))), ff, q => { ff = q; world(); });
   $('#facts').innerHTML = f.filter(([, x]) => pickF[ff](x.s)).sort((a, b) => ord[a[1].s] - ord[b[1].s]).map(([id, x]) => { const [m, t] = FS[x.s]; return `<div class="row fact"><span class="st ${m === 'd' || x.s === 'settled' ? 'hot' : ''}">${mk(m)}${t}</span><span>${esc(x.en)}${x.q ? ` <span lang="zh">「${esc(x.q)}」</span>` : ''}${x.s === 'web' ? ` <button class="txt" data-ok="${esc(id)}">I’ve checked this</button>` : ''}</span><span class="src">${srcLinks([id])}</span></div>`; }).join('');
 }
 $('#facts').onclick = e => { const b = e.target.closest('[data-ok]'); if (!b || !p.packData) return; push(); p.packData.facts[b.dataset.ok].s = 'agreed'; log(b.dataset.ok, 'Web source reviewed by a person'); save(); world(); };
+
+/* ---------- memory: what the story knows, scene by scene ---------- */
+function memory() {
+  room(ROOM[p.pack] || ROOM.web); const S = p.episodes.flatMap(e => e.scenes.map((s, i) => ({ id: `${e.n}.${i + 1}`, s }))), nm = id => RI.nameOf(p, id, 'en'), R = {}, con = RI.consistency(p), bad = new Set(con.issues.map(i => i.line.split('.').slice(0, 2).join('.')));
+  const put = (key, kind, at, text, cls, holder) => { const r = R[key] ||= { kind, name: key.slice(2), cells: {}, hold: {} }; r.cells[at] = { text: (r.cells[at] ? r.cells[at].text + ', then ' : '') + text, cls }; r.hold[at] = holder; };
+  S.forEach(({ id, s }) => (s.events || []).forEach(v => { const w = nm(v.who), t = v.to && nm(v.to);
+    if (v.item) put('i:' + v.item, 'Thing', id, { gets: `${w} gets it`, gives: `${w} gives it to ${t}`, loses: `${w} loses it`, uses: `${w} uses it`, breaks: `${w} breaks it` }[v.k], v.k === 'breaks' ? 'x' : '', v.k === 'gives' ? t : ['gets', 'uses'].includes(v.k) ? w : '');
+    else if (v.secret) put('s:' + v.secret, 'Secret', id, v.k === 'learns' ? `${w} learns it` : `${w} tells ${t || 'everyone'}`, '', 'known');
+    else if (v.thread) put('p:' + v.thread, 'Promise', id, v.k === 'promises' ? `${w} promises` : `${w} keeps it`, v.k === 'keeps' ? 'k' : '', v.k === 'promises' ? 'open' : '');
+    else put('w:' + w, 'Person', id, { leaves: 'Leaves', dies: 'Dies', returns: 'Comes back' }[v.k] || v.k, v.k === 'dies' ? 'x' : '', v.k === 'returns' ? '' : v.k === 'dies' ? 'gone' : 'away'); }));
+  const rowsM = Object.values(R).sort((a, b) => ['Thing', 'Secret', 'Promise', 'Person'].indexOf(a.kind) - ['Thing', 'Secret', 'Promise', 'Person'].indexOf(b.kind));
+  $('#memst').textContent = `${con.events ? `${many(con.events, 'story event')} replayed across ${many(S.length, 'scene')}. ` : ''}${con.issues.length ? many(con.issues.length, 'problem') + ' found.' : 'Nothing contradicts itself.'}`;
+  $('#grd').innerHTML = rowsM.length ? `<thead><tr><th>What</th>${S.map(x => `<th>${bad.has(x.id) ? '! ' : ''}${x.id}</th>`).join('')}</tr></thead><tbody>${rowsM.map(r => { let h = ''; return `<tr><th scope="row">${esc(r.name[0].toUpperCase() + r.name.slice(1))}<br><span style="color:var(--ink2);font:500 .8125rem var(--sys)">${r.kind}</span></th>${S.map(x => { const c = r.cells[x.id]; if (c) { h = r.hold[x.id]; return `<td class="e ${c.cls}">${esc(c.text)}</td>`; } return `<td class="${h ? 'h' : ''}">${h ? esc(h === 'open' ? 'Still open' : h === 'known' ? 'Known' : h === 'gone' ? 'Gone' : h === 'away' ? 'Away' : h + ' has it') : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody>` : '<tbody><tr><td>Nothing changes hands in this story, so there’s nothing to keep track of.</td></tr></tbody>';
+  const box = (t, l) => l.length ? `<div class="box"><h2>${t}</h2>${l.map(x => `<p>${x}</p>`).join('')}</div>` : '';
+  $('#mem').innerHTML = box('The heart of it', p.spirit ? [esc(L(p.spirit, 'en')), `<span lang="zh">${esc(p.spirit.zh || '')}</span>`] : []) + box('Rules it can’t break', (p.rules || []).map(r => esc(r))) + box('Who’s in it', p.characters.map(c => `<b>${esc(c.en)}</b> <span lang="zh">${esc(c.zh)}</span>. ${esc(c.role || '')}${c.want ? `. Wants: ${esc(c.want.charAt(0).toLowerCase() + c.want.slice(1))}` : ''}`)) + box('Still open at the end', con.open.map(o => `${esc(o.who)}: ${esc(o.thread)}, since ${o.at}`)) + box('What doesn’t add up', con.issues.map(i => `Line ${esc(i.line)}: ${esc(i.msg)}`));
+}
+
+/* ---------- making of: the whole record for one story ---------- */
+const traces = {};
+function making(again) {
+  room(ROOM[p.pack] || ROOM.web); let t = again ? null : traces[p.id] || store.get('ri.tr.' + p.id), kept = !!t;
+  if (!t) { t = []; const log = e => { const x = { state: 'on', ...e }; t.push(x); return d => Object.assign(x, d); }; const t0 = performance.now(), a = RI.agent.audit(p, { log }); RI.agent.finish(p, { log, step() {} }); const n = a.lines.length + a.summary.length; if (again) { t.forEach(e => tell({ ...e })); toast(n ? `${many(n, 'problem')} found.` : `Ran every check in ${took(performance.now() - t0)}. Nothing wrong.`, n); } }
+  $('#mkp').textContent = kept ? (p.id === RI.geminiSample.id || p.writer?.provider==='Replay' ? 'This is the record from the replay you watched, with every request, every check and how long each one took.' : 'This is the record of the run, with every request, every check and how long each one took.') : `${again ? 'Here are the checks again, run just now.' : 'We didn’t keep the writing log for this one, so here are its checks, run just now.'} None of these steps uses AI.`;
+  const e = (p.edits || []).map(x => ({ who: 'you', state: 'ok', text: `${/^\d/.test(x.line) ? 'Line ' + x.line : x.line ? x.line[0].toUpperCase() + x.line.slice(1) : 'Edit'}: ${x.what}`, tool: x.at })), all = [...t, ...e]; $('#mkh').textContent = `${many(all.length, 'step')}, in order`;
+  $('#mstats').innerHTML = tiles(kept ? counts(t, p) : [['Facts held', Object.keys(RI.packOf(p).facts).length], ['Lines', RI.allLines(p).length], ['Shots', RI.timeline(p).length], ['Checks run', t.filter(x => x.found !== undefined).length], ['Problems found', t.reduce((a, x) => a + (x.found || 0), 0)], ['Edits by you', e.length]]); $('#mfeed').innerHTML = all.map((x, i) => item({ id: 'm' + i, ...x })).join('');
+}
+$('#recheck').onclick = () => making(true);
+
+/* ---------- the eight tools, by hand ---------- */
+const sel = (id, label, o, cur) => `<label>${label}<select data-t="${id}">${Object.entries(o).map(([k, v]) => `<option value="${esc(k)}" ${k === String(cur) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+const packsO = () => Object.fromEntries(Object.keys(RI.packs).filter(k => SHORT[k]).map(k => [k, SHORT[k][1]])), names = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.en])), listO = a => Object.fromEntries(a.map(x => [x, x[0].toUpperCase() + x.slice(1)])), storiesO = () => Object.fromEntries([...mine, ...SHIP].map(q => [q.id, q.title.en])), ps = a => a.map(x => `<p>${x}</p>`).join('');
+const chips = (key, l) => `<div class="ideas" style="flex-basis:100%;margin:0">${l.map(([k, t]) => `<button type="button" data-chip="${key}" data-v="${esc(k)}">${esc(t)}</button>`).join('')}</div>`;
+// Match a typed claim to the closest facts we hold, by the words they share
+const closest = (k, t) => { const stop = /^(with|that|this|from|they|have|were|been|their|there|into|dragon|fire)$/, w = new Set((t.toLowerCase().match(/[a-z]{4,}|\d[\d,]*/g) || []).map(x => x.replace(/,/g, '').replace(/s$/, '')).filter(x => !stop.test(x))); return Object.entries(k.facts).map(([id, f]) => [id, (f.en.toLowerCase().match(/[a-z]{4,}|\d[\d,]*/g) || []).reduce((a, x) => a + (w.has(x.replace(/,/g, '').replace(/s$/, '')) ? 1 : 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 1).map(x => x[0]); };
+const BREAK = { ok: ['Leave it as it is', () => {}], steal: ['Hoi uses a lantern he never had', q => (q.episodes[2].scenes[2].events ||= []).push({ k: 'uses', who: 'hoi', item: 'lantern' })], secret: ['Hoi talks about a dream nobody told him', q => (q.episodes[1].scenes[1].events ||= []).push({ k: 'reveals', who: 'hoi', secret: 'the dream' })], dead: ['Uncle Chung dies, then speaks', q => (q.episodes[1].scenes[1].events ||= []).push({ k: 'dies', who: 'chung' })], name: ['Spell Cho’s name another way', q => { const l = q.episodes[0].scenes[0].lines[0]; l.en += ' Chow looks up.'; }] };
+const PLAY = {
+  culture_lookup: ['Look up a legend', 'Every fact we hold, where it came from, and whether the sources agree.', () => sel('pack', 'Legend', packsO(), 'fox'), v => { const k = RI.packs[v.pack], f = Object.values(k.facts), ord = { conflict: 0, settled: 1, single: 2 }; return { say: `${f.length} facts from ${Object.keys(k.sources).length} sources. ${argued(f) || 'None'} argued over.`, html: ps(f.slice().sort((a, b) => (ord[a.s] ?? 3) - (ord[b.s] ?? 3)).map(x => `${mk(FS[x.s][0])} <b>${FS[x.s][1]}.</b> ${esc(x.en)}`)), raw: k.facts }; }],
+  culture_verify: ['Check a claim', 'Type something about the legend. It’s checked against the sources, the period and local custom.', () => sel('pack', 'Legend', packsO(), 'taihang') + `<label style="flex:1 1 100%">Your claim<textarea data-t="claim" rows="2">The dragon is 67 feet long.</textarea></label>` + chips('claim', [['The dragon is 67 feet long.', '67 feet long'], ['The dragon is 67 metres long.', '67 metres long'], ['The dance is an ancient tradition.', 'An ancient tradition'], ['The dragon carries 72,000 sticks of incense.', '72,000 sticks of incense'], ['Cho switches on a flashlight.', 'Cho has a flashlight']]), v => { const k = RI.packs[v.pack], t = v.claim.trim(); if (!t) return { say: 'Type a claim first.', html: '', raw: {} }; const cite = closest(k, t), base = RI.sample.episodes[0].scenes[0], q = { ...RI.sample, pack: v.pack, episodes: [{ n: 1, title: { en: '' }, scenes: [{ ...base, events: [], shots: [], lines: [{ t: 'a', p: 'a', en: t, zh: '', pt: '', cite }] }] }] }, r = RI.verify(q), f = cite.map(c => k.facts[c]); return { bad: r.length, say: r.length ? many(r.length, 'problem') + ' found.' : 'No problem found.', html: ps([...r.map(x => `<b>${esc(RI.plain(x.msg).replace('Marked as sourced, but no source is given.', 'We don’t hold a source for that.').replace(/^Marked as sourced, but (.)/, (m, a) => a.toUpperCase()))}</b> ${esc({ overclaim: 'Say it’s argued over, or leave the number out.', unsourced: '' }[x.code] ?? (x.fix || ''))}`), ...f.map(x => `The closest fact we hold: ${esc(x.en)}`), ...(r.length ? [] : ['This catches wrong numbers, wrong periods, broken customs and argued-over facts. A person still has to read the source.'])]), raw: r }; }],
+  world_check: ['Break the plot', 'It replays The Grass Dragon from the start and looks for scenes that contradict each other. Break something and see.', () => sel('how', 'What should go wrong?', Object.fromEntries(Object.entries(BREAK).map(([k, v]) => [k, v[0]])), 'steal'), v => { const q = clone(RI.sample); BREAK[v.how][1](q); const r = RI.consistency(q); return { bad: r.issues.length, say: r.issues.length ? `${many(r.issues.length, 'problem')} found in ${r.shots} shots.` : `${r.events} story events and ${r.shots} shots replayed. Nothing wrong.`, html: ps(r.issues.length ? r.issues.map(i => `<b>Line ${esc(i.line)}: ${esc(i.msg)}</b> ${esc(i.fix)}`) : Object.entries(r.holds).map(([k, w]) => `${esc(w)} still has the ${esc(k)}.`)), raw: r }; }],
+  story_template: ['Get the rules for a form', 'What the writer is told before it starts, so a comic comes out as a comic.', () => sel('genre', 'Form', names(RI.genres), 'comic') + sel('pack', 'Legend', packsO(), 'monkey') + sel('audience', 'For', names(RI.audiences), 'teen'), v => { const g = RI.genres[v.genre], k = RI.packs[v.pack], n = Object.values(k.facts); return { say: `Rules for a ${g.en.toLowerCase()}.`, html: ps([esc(g.spec), `Each part: ${esc(g.ask)}.`, `For ${RI.audiences[v.audience].en.toLowerCase()}, from ${n.length} facts about ${esc(SHORT[v.pack][1])}.`, 'A line can be marked true only if the sources agree. Anything argued over has to say so.']), raw: { form: g, audience: RI.audiences[v.audience], facts: n.length } }; }],
+  culture_translate: ['Check the translations', 'Looks for missing lines, key words that got lost and subtitles too quick to read.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('how', 'Try', { ok: 'As it is', lost: 'Lose a key word', long: 'Make a line far too long' }, 'lost'), v => { const q = clone(load0(v.story)), all = RI.allLines(q); if (v.how === 'lost') { const x = all.find(x => Object.entries(RI.terms).some(([t, w]) => x.l.zh.includes(t) && x.l.en.toLowerCase().includes(w.en.toLowerCase()))); if (x) for (const [t, w] of Object.entries(RI.terms)) if (x.l.zh.includes(t)) x.l.en = x.l.en.replace(new RegExp(w.en, 'i'), 'thing'); } if (v.how === 'long') { const d = all.find(x => x.l.t === 'd') || all[0]; d.l.en = Array(9).fill(d.l.en).join(' '); } const r = RI.translation(q); return { bad: r.flags.length, say: r.flags.length ? many(r.flags.length, 'thing') + ' to look at.' : `${all.length} lines in three languages. Nothing wrong.`, html: ps([...r.flags.slice(0, 10).map(f => `<b>Line ${esc(f.line)}, ${LANG[f.lang]}.</b> ${esc(f.msg)}`), ...r.glossary.map(g => `<b lang="zh">${esc(g.zh)}</b> ${esc(g.en)}. ${esc(g.note)}`)]), raw: r }; }],
+  guofeng_draw: ['Draw a shot', 'Pick a place, an hour and a person. It’s drawn in code, so the same person always looks the same.', () => sel('who', 'Who', { cho: 'Cho', hoi: 'Hoi', chung: 'Uncle Chung', yan: 'Yan', w: 'Monkey King', b: 'White Snake' }, 'w') + sel('set', 'Where', listO(RI.stage.SETS), 'mountain') + sel('time', 'When', listO(Object.keys(RI.stage.HOURS)), 'dusk') + sel('pose', 'Doing', listO(RI.stage.POSES), 'raise') + sel('hold', 'Holding', { '': 'Nothing', ...listO(RI.stage.HELD) }, 'staff') + sel('size', 'Shot', { LS: 'Whole body', MS: 'Waist up', CU: 'Close up' }, 'LS') + sel('shape', 'Shape', { '16:9': 'Wide', '9:16': 'Phone', '1:1': 'Square' }, '16:9'), v => { const c = cast(RI.sample)[v.who] || Object.values(OPEN).flatMap(o => o.cast || []).find(x => x.id === v.who), s = { size: v.size, at: [800, { LS: 640, MS: 600, CU: 560 }[v.size]], w: { LS: 1080, MS: 700, CU: 430 }[v.size], stage: { set: v.set, time: v.time, items: [{ c: v.who, x: 800, y: 865, pose: v.pose, hold: v.hold || undefined, mood: 'joy' }] } }, svg = RI.stage.frame(s, { [v.who]: c }, { aspect: v.shape }); return { say: `Drawn. ${(svg.length / 1024).toFixed(0)} KB, and no image model used.`, pic: svg, shape: v.shape, raw: s }; }],
+  market_review: ['Check a country', 'The labelling law and the things worth explaining, for wherever you’re showing it.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('mk', 'Country', names(RI.markets), 'us'), v => { const q = load0(v.story), r = RI.compliance(q, v.mk), d = r.filter(x => x.type === 'duty'), o = RI.rights(q); return { say: `${d.length ? many(d.length, 'legal duty').replace('dutys', 'duties') : 'No legal duties'} and ${many(r.length - d.length, 'suggestion')}.`, html: ps([...r.map(x => `<b>${{ duty: 'Legal duty', change: 'Change needed', advice: 'Suggestion' }[x.type]}: ${esc(x.title)}.</b> ${esc(x.why)} ${esc(x.act)}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">Source</a>` : ''}`), `<b>Who owns what:</b> ${o.count.a} sourced lines, ${o.count.d} argued over, ${o.count.i} made up.`]), raw: { review: r, rights: o } }; }],
+  script_export: ['Export a file', 'Real files for real software: screenwriting apps, subtitles and shooting plans.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('fmt', 'File', { fountain: 'Fountain script', fdx: 'Final Draft script', srt: 'Subtitles', shots: 'Shot list', plan: 'Shooting schedule', report: 'Sources and rights' }, 'fountain') + sel('lang', 'Language', LANG, 'en'), v => { const q = load0(v.story), f = { fountain: ['fountain', () => RI.fountain(q, v.lang)], fdx: ['fdx', () => RI.fdx(q, v.lang)], srt: ['srt', () => RI.srt(q, v.lang, q.episodes[0].n)], shots: ['csv', () => RI.csv(RI.shotlist(q))], plan: ['csv', () => RI.csv(RI.schedule(q))], report: ['md', () => RI.report(q, q.market)] }[v.fmt], t = f[1](); return { say: `${(t.length / 1024).toFixed(1)} KB, ${t.split('\n').length} lines.`, html: `<pre>${esc(t.slice(0, 2600))}${t.length > 2600 ? '\n…' : ''}</pre>`, save: [`${slug(q)}-${v.fmt}.${f[0]}`, t] }; }]
+};
+let tool = 'culture_verify', toolT = 0;
+function toolsPage() {
+  room(ROOM.monkey); $('#tls').innerHTML = Object.entries(PLAY).map(([k, t]) => `<button type="button" data-tool="${k}" aria-pressed="${k === tool}"><b>${t[0]}</b><span>${k}</span></button>`).join('');
+  const t = PLAY[tool]; $('#tp').innerHTML = `<h2>${t[0]}</h2><p style="margin-top:4px;max-width:62ch">${t[1]}</p><div class="ctl2">${t[2]()}</div><p class="ran" role="status"><i aria-hidden="true"></i><span id="tsay"></span></p><div id="tout"></div>`; tryTool();
+}
+function tryTool(quiet) {
+  const v = Object.fromEntries($$('#tp [data-t]').map(x => [x.dataset.t, x.value])), t0 = performance.now(); let r; try { r = PLAY[tool][3](v); } catch (e) { r = { bad: 1, say: 'That didn’t work: ' + e.message, html: '' }; } const ms = performance.now() - t0;
+  if (!quiet) tell({ who: 'code', tool, text: `You tried it by hand. ${r.say}`, state: 'ok', ms, detail: Object.values(v).filter(Boolean).slice(0, 6) }); $('#tsay').textContent = `${r.say} Took ${took(ms)}.`; $('#tp .ran').classList.toggle('bad', !!r.bad);
+  $('#tout').innerHTML = (r.pic ? `<div class="${r.shape === '9:16' ? 'up' : ''}"><div class="fr pap" style="position:relative;overflow:hidden;aspect-ratio:${r.shape.replace(':', '/')};${r.shape === '1:1' ? 'max-width:460px' : ''}">${r.pic}</div></div>` : r.html ? `<div class="out" tabindex="0" aria-label="Result">${r.html}</div>` : '') + (r.save ? '<button type="button" class="btn sm" id="tsave" style="margin-top:14px">Save this file</button><p id="tsv" role="status" style="margin-top:8px"></p>' : '') + (r.raw && Object.keys(r.raw).length ? `<details style="margin-top:12px"><summary>What another agent gets back</summary><div class="out" tabindex="0"><pre>${esc(JSON.stringify(r.raw, null, 1).slice(0, 5000))}</pre></div></details>` : '');
+  if (r.save) $('#tsave').onclick = async () => { try { if (!cap.downloads) throw new Error('Saving isn’t available in this view.'); await cap.downloads.save({ filename: r.save[0], data: r.save[1] }); $('#tsv').textContent = `Saved ${r.save[0]}.`; } catch (e) { if (e.code !== 'declined') $('#tsv').textContent = e.message || 'That file could not be saved.'; } };
+}
+$('#tls').onclick = e => { const b = e.target.closest('[data-tool]'); if (!b) return; tool = b.dataset.tool; toolsPage(); $(`[data-tool="${tool}"]`).focus({ preventScroll: true }); if (innerWidth <= 1080) $('#tp').scrollIntoView({ block: 'start' }); };
+$('#tp').addEventListener('change', e => { if (e.target.dataset.t) { clearTimeout(toolT); tryTool(); } }); $('#tp').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { clearTimeout(toolT); toolT = setTimeout(() => tryTool(true), 350); } });
+$('#tp').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b) { if (b.dataset.chip === 'claim') $('#tp [data-t=pack]').value = 'taihang'; $(`#tp [data-t=${b.dataset.chip}]`).value = b.dataset.v; tryTool(); } });
 
 /* ---------- markets ---------- */
 const GLOSS = RI.glossary;
@@ -331,14 +508,15 @@ function rights() {
 
 /* ---------- deliver ---------- */
 let dl = 'en';
-const slug = () => (p.title.en || 'story').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'story';
-const FILES = [['Script', 'Laid out for reading, with marks in the margin.', 'pdf', () => pdfScript()], ['Storyboard', 'Every frame with shot, lens, sound and dialogue.', 'pdf', () => pdfBoard()], ['Final Draft and Fountain', 'Editable script files for Final Draft, Highland and others.', 'zip', () => zip(['script'])], ['Shooting schedule', 'Scenes grouped by location, with cast, props, effects and permits.', 'csv', () => RI.csv(RI.schedule(p))], ['Shot list', 'One row per shot.', 'csv', () => RI.csv(RI.shotlist(p))], ['Subtitles', 'Chinese, English and Portuguese, one file per episode.', 'zip', () => zip(['subs'])], ['Source and rights report', 'Line-by-line provenance, ownership, market review.', 'md', () => RI.report(p, market)], ['Puppets and frames', 'Vector artwork for animators.', 'zip', () => zip(['art'])], ['Project file', 'Everything as data. Reopens from the shelf here, or in the MCP server.', 'json', () => JSON.stringify({ aiGenerated: true, label: RI.LABEL, ...p }, null, 1)]];
+const slug = (q = p) => (q.title.en || 'story').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'story';
+const FILES = [['Script', 'Laid out for reading, with marks in the margin.', 'pdf', () => pdfScript()], ['Storyboard', 'Every frame with shot, lens, sound and dialogue.', 'pdf', () => pdfBoard()], ['Final Draft and Fountain', 'Editable script files for Final Draft, Highland and others.', 'zip', () => zip(['script'])], ['Shooting schedule', 'Scenes grouped by location, with cast, props, effects and permits.', 'csv', () => RI.csv(RI.schedule(p))], ['Shot list', 'One row per shot.', 'csv', () => RI.csv(RI.shotlist(p))], ['Subtitles', 'Chinese, English and Portuguese, one file per episode.', 'zip', () => zip(['subs'])], ['Source and rights report', 'Line-by-line provenance, ownership, market review.', 'md', () => RI.report(p, market)], ['Puppets and frames', 'Vector artwork for animators.', 'zip', () => zip(['art'])], ['Project file', 'Everything as data. Opens again from Home, or in the MCP server.', 'json', () => JSON.stringify({ aiGenerated: true, label: RI.LABEL, ...p }, null, 1)]];
 const FIT = i => !(i === 3 && ['picture', 'podcast', 'comic'].includes(p.genre)) && !(i === 5 && ['picture', 'comic'].includes(p.genre));
 const NAMES = ['script', 'storyboard', 'script-files', 'schedule', 'shot-list', 'subtitles', 'rights-report', 'artwork', 'project'];
 const lib = {}; const js = u => lib[u] = lib[u] || new Promise((y, n) => { const s = document.createElement('script'); s.src = u; s.onload = y; s.onerror = () => { delete lib[u]; n(new Error('A helper library did not load. Check the connection and try again.')); }; document.head.append(s); });
-const JZ = 'lib/jszip.js', JP = 'lib/jspdf.js';
+// The server keeps its own copies. A page hosted without the server falls back to the public ones.
+const JZ = 'lib/jszip.js', JP = 'lib/jspdf.js', CZ = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', CP = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 async function zip(parts) {
-  await js(JZ); const z = new JSZip(), s = slug();
+  await js(JZ).catch(() => js(CZ)); const z = new JSZip(), s = slug();
   if (parts.includes('script')) for (const l of ['en', 'zh', 'pt']) { z.file(`script/${s}-${l}.fdx`, RI.fdx(p, l)); z.file(`script/${s}-${l}.fountain`, RI.fountain(p, l)); }
   if (parts.includes('subs') && FIT(5)) for (const e of p.episodes) for (const l of ['zh', 'en', 'pt']) z.file(`subtitles/ep${e.n}-${l}.srt`, RI.srt(p, l, e.n));
   if (parts.includes('art')) { const c = cast(); p.characters.filter(x => x.look).forEach(x => z.file(`puppets/${x.id}.svg`, RI.stage.portrait(x))); for (const a of ['16:9', '9:16']) RI.timeline(p).forEach(x => z.file(`frames-${a.replace(':', 'x')}/${x.id}.svg`, RI.stage.frame(x.shot, c, { aspect: a }).replace('>', `><metadata>AI-generated: true. ${RI.LABEL.en}</metadata>`))); }
@@ -350,7 +528,7 @@ const FL = '-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Aria
 const cjk = () => { if (!$('#cjk')) document.head.insertAdjacentHTML('beforeend', '<link id="cjk" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;600&display=swap">'); return new Promise(r => { const l = $('#cjk'); if (l.sheet) r(); else { l.onload = l.onerror = r; setTimeout(r, 4000); } }); };
 const fnt = (z, px, l = dl) => `${z ? '600 ' : ''}${px}px ${l === 'zh' ? FZ : FL}`;
 function wrap(x, t, w) { const tk = String(t).match(/[\u2E80-\u9FFF\uFF00-\uFFEF][，。！？、：；」）]*|[^\s\u2E80-\u9FFF\uFF00-\uFFEF]+\s*|\s+/g) || [], o = []; let c = ''; for (const k of tk) { if (c && x.measureText(c + k.trimEnd()).width > w) { o.push(c.trimEnd()); c = k; } else c += k; } if (c) o.push(c.trimEnd()); return o; }
-async function doc(land, W, H, paint) { await js(JP); await cjk(); await Promise.all([document.fonts.load('60px "Potta One"', p.title.zh), document.fonts.load(`600 20px "Noto Sans HK"`, p.title.zh), document.fonts.load(`20px "Noto Sans HK"`, p.title.zh + RI.allLines(p).map(x => x.l.zh).join('') + p.characters.map(c => c.zh).join(''))]).catch(() => {}); const d = new jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'pt', format: 'a4', compress: true }); d.setProperties({ title: p.title.en, subject: RI.LABEL.en, creator: 'Red Inkstone', keywords: 'AI-generated' }); let first = true; const page = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#14123a'; x.textBaseline = 'top'; return x; }, flush = x => { if (!first) d.addPage(); first = false; d.addImage(x.canvas.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, d.internal.pageSize.getWidth(), d.internal.pageSize.getHeight()); }; await paint(page, flush); return d.output('blob'); }
+async function doc(land, W, H, paint) { await js(JP).catch(() => js(CP)); await cjk(); await Promise.all([document.fonts.load('60px "Potta One"', p.title.zh), document.fonts.load(`600 20px "Noto Sans HK"`, p.title.zh), document.fonts.load(`20px "Noto Sans HK"`, p.title.zh + RI.allLines(p).map(x => x.l.zh).join('') + p.characters.map(c => c.zh).join(''))]).catch(() => {}); const d = new jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'pt', format: 'a4', compress: true }); d.setProperties({ title: p.title.en, subject: RI.LABEL.en, creator: 'Red Inkstone', keywords: 'AI-generated' }); let first = true; const page = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#14123a'; x.textBaseline = 'top'; return x; }, flush = x => { if (!first) d.addPage(); first = false; d.addImage(x.canvas.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, d.internal.pageSize.getWidth(), d.internal.pageSize.getHeight()); }; await paint(page, flush); return d.output('blob'); }
 const ring = (x, X, Y, m) => { x.save(); x.strokeStyle = x.fillStyle = '#c01d0c'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, 9, 0, 7); x.stroke(); if (m === 'a') x.fill(); if (m === 'd') { x.beginPath(); x.arc(X, Y, 9, Math.PI / 2, Math.PI * 1.5); x.fill(); } x.restore(); };
 const plate = async e => { const s = epTicket(e), m = /src="([^"]+)"/.exec(s); return new Promise(y => { const i = new Image(); i.onload = () => y(i); i.onerror = () => y(null); i.src = m && !s.startsWith('<svg') ? m[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg ', '<svg width="600" height="1230" ')); }); };
 const pdfScript = () => doc(false, 1240, 1754, async (page, flush) => {
@@ -368,7 +546,7 @@ const pdfBoard = () => doc(true, 1754, 1240, async (page, flush) => {
 });
 async function saveFile(name, make, btn) {
   if (!cap.downloads) { $('#dlmsg').textContent = 'Saving files isn’t available in this view. Open the page in Claude while signed in.'; return; } const old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing'; $('#dlmsg').textContent = '';
-  try { await cap.downloads.save({ filename: name, data: await make() }); $('#dlmsg').textContent = `Saved ${name}.`; } catch (e) { $('#dlmsg').textContent = e && e.code === 'declined' ? '' : (e && e.message) || 'That file could not be saved. Try again.'; } finally { btn.disabled = false; btn.textContent = old; }
+  try { const t1 = performance.now(), data = await make(); tell({ who: 'code', tool: 'script_export', state: 'ok', text: `Made ${name}`, ms: performance.now() - t1 }); await cap.downloads.save({ filename: name, data }); $('#dlmsg').textContent = `Saved ${name}.`; } catch (e) { $('#dlmsg').textContent = e && e.code === 'declined' ? '' : (e && e.message) || 'That file could not be saved. Try again.'; } finally { btn.disabled = false; btn.textContent = old; }
 }
 function deliver() {
   const open = Object.keys(issues()).length; $('#dlp').textContent = open ? `${open} line${open > 1 ? 's are' : ' is'} still flagged in the script. You can export now, and the report will list ${open > 1 ? 'them' : 'it'}.` : 'Every line passes its checks. Take the whole package, or one file.';
@@ -383,21 +561,24 @@ const TOOLS = [['culture_lookup', 'Finds a subject’s dated facts and where sou
 $('#tl').innerHTML = TOOLS.map(t => `<div class="row tl"><b>${t[0]}</b><span>${t[1]}</span><span class="s2">${t[2]}</span></div>`).join('');
 
 /* ---------- routing ---------- */
-const VIEWS = { start: startProject, film, storyboard: film, script, world, markets, rights, deliver, system };
+const VIEWS = { start: home, make: makePage, run: runView, film, script, memory, world, deliver, markets, rights, making: () => making(), tools: toolsPage, system }, STORY = ['film', 'script', 'memory', 'world', 'markets', 'rights', 'deliver', 'making'];
 function langs() { seg($('#langs'), LANG, lang, k => { lang = k; editing = null; langs(); script(); }); }
 let view = 'start';
-const TAB = { start: 'start', run: 'start', system: 'start', film: 'film', script: 'script', world: 'script', deliver: 'deliver', markets: 'deliver', rights: 'deliver' };
-$$('[data-sub]').forEach(s => s.innerHTML = [['deliver', 'Files'], ['markets', 'Markets'], ['rights', 'Rights']].map(([h, n]) => `<a href="#${h}">${n}</a>`).join(''));
-function show(v) { view = v; $('#newstory').hidden = v === 'start'; $('#how').hidden = v !== 'start'; if (v !== 'film' && v !== 'script') room(v === 'start' || v === 'run' ? ROOM[brief().pack] : ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; $$('[data-v]').forEach(s => s.hidden = s.dataset.v !== v); $$('nav a').forEach(a => a.getAttribute('href') === '#' + TAB[v] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $$('[data-sub] a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
-function route() { const h = location.hash.slice(1), v = h === 'storyboard' ? 'film' : VIEWS[h] ? h : 'start'; if (!th.hidden) leave(); if(abort) { abort.abort(); abort=null; rushStop(); } if (v!=='script') { revising?.abort(); $('#compare').close(); } show(v); VIEWS[v](); scrollTo(0, 0); }
+const NAV = { start: 'start', make: 'make', run: 'make', tools: 'tools', system: 'system' };
+function show(v) {
+  view = v; if (v === 'system') room(ROOM.fox); else if (STORY.includes(v) && v !== 'script') room(ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; const st = STORY.includes(v); if (st) document.body.dataset.story = 1; else delete document.body.dataset.story; $('#tabs').hidden = !st; $('#tabt').textContent = p.title.en;
+  $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('nav a', NAV[v]); mark('#tabs a', v);
+}
+function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'film') theatre(0); } }
+addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 40), { passive: true });
 function all() { nowScene = ''; langs(); if (VIEWS[view]) VIEWS[view](); }
 addEventListener('hashchange', route);
 let rsz = 0, was = shape(); addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (was === shape()) return; was = shape(); nowScene = ''; if (!th.hidden) { if (!hold) load(shot); } else if (VIEWS[view]) VIEWS[view](); }, 200); });
-start(); langs(); route();
+start(); avatar(); langs(); route();
 (async () => { const use = n => window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null); use('downloads').then(d => cap.downloads = d); use('tts').then(t => { cap.tts = t; $('#voice').hidden = !t; }); cap.sample = await use('sample'); cap.ready = true;
-  const writer = cap.sample?.modelId?.replace(/^gemini-/,'Gemini ').replace(/-/g,' ').replace(/flash lite/i,'Flash-Lite') || AI();
-  $('#engine').textContent=cap.sample ? writer+'  ·  中文 / English / Português' : 'Preview mode · Run npm run setup to connect a writer';
-  $('#run').textContent=cap.sample ? 'Write with '+AI() : 'Connect a writer';
+  const writer = cap.sample?.modelId?.replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/flash lite/i, 'Flash-Lite') || AI();
+  $('#engine').textContent = cap.sample ? `${writer} will write it, in Chinese, English and Portuguese.` : 'No writer is connected here, so you can’t start a new one yet. The full run still works.';
+  $('#run').textContent = cap.sample ? `Write it with ${AI()}` : 'Write it'; if (!cap.sample) { $('#run').className = 'btn glassb'; $('#replay').className = 'btn red'; $('#plan .bx').insertBefore($('#replay'), $('#run')); }
 })();
 window.claude?.hot?.snapshot(() => ({ ep, lang, ask: $('#ask').value })); window.claude?.hot?.ready?.(d => { if (!d) return; if (d.lang) lang = d.lang; if (d.ep) ep = d.ep; if (d.ask) $('#ask').value = d.ask; all(); });
 RI.app = { get p() { return p; }, zip, pdfScript, pdfBoard, FILES };

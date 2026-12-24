@@ -50,6 +50,8 @@
         sea: { s: 'agreed', en: 'On the last night the dragon was traditionally given to the sea. That has since stopped, to protect the harbour.', src: ['eduhk', 'mc'], nums: ['16', '3'] },
         national: { s: 'settled', en: 'It joined the national list of intangible cultural heritage in 2011. A student paper prints 2009. The government register is followed.', src: ['icho', 'eduhk', 'tyr'], nums: ['2011'] }
       },
+      // Claims about age. True lines set in the past can still not call an 1880 dance ancient.
+      claims: [{ re: 'thousand[- ]years?|millenni|centuries[- ]old|ancient|千年|千載|數百年|幾百年|古老|milenar|ancestral|antiqu[ií]ssim|antigo ritual', fact: 'year', msg: 'The dance began in 1880, so it is not ancient.', fix: 'Say it began in 1880, or leave its age out.' }],
       deny: [
         { re: '67[ -]?(foot|feet|ft)|六十七(英)?呎|67 ?(pés)', fact: 'length', msg: 'The dragon is 67 metres, not 67 feet. National Geographic’s 2017 article has the same slip.', fix: '67 metres (220 feet)' },
         { re: '(Cho|阿草)[^。.]{0,14}(carr(y|ies) the dragon|抬(起|着)?(條|個)?(火)?龍|舞(起)?龍身)', fact: 'men', msg: 'By reported custom only men carry the body. Give her the lantern, the grass or the drum, or make breaking the custom the point of the scene.' },

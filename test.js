@@ -1,7 +1,8 @@
 // npm test: planted mistakes must be caught, the finished sample must be clean, and every tool must answer over MCP and A2A.
 import assert from 'node:assert/strict'; import { spawn } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'; import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import './core/print.js'; import './core/kb.js'; import './core/stage.js'; import './core/core.js'; import './core/sample.js';
+import './core/print.js'; import './core/kb.js';
+import './core/hant.js'; import './core/stage.js'; import './core/core.js'; import './core/sample.js';
 const RI = globalThis.RI, copy = o => JSON.parse(JSON.stringify(o)); let n = 0; const ok = (name, f) => Promise.resolve(f()).then(() => { n++; console.log('ok  ' + name); });
 const plant = (e, s, l, x) => { const p = copy(RI.sample); Object.assign(p.episodes[e].scenes[s].lines[l], x); return RI.verify(p).map(i => i.code).concat(RI.consistency(p).issues.map(i => i.code)); };
 await ok('sample is clean', () => { assert.deepEqual(RI.verify(RI.sample), []); assert.deepEqual(RI.consistency(RI.sample).issues, []); });
@@ -53,4 +54,10 @@ try { await ok('A2A agent card and message/send', async () => { const card = awa
     await ok('standalone server keeps the key and its own files private', async () => { for (const f of ['.env', 'serve.js', 'package.json', 'core/../.env']) assert.equal((await fetch(`${U}/${f}`)).status, 404); assert(!(await (await fetch(U + '/api/health')).text()).includes('test-only')); assert.equal((await ask({ origin: 'https://elsewhere.example' })).status, 403); });
   } finally { s.kill(); g.close(); } }
 await ok('every finished example passes every check', async () => { await import('./core/examples.js'); for (const p of RI.examples) { assert.deepEqual([...RI.verify(p), ...RI.consistency(p).issues, ...RI.form(p).issues], [], p.id); assert.deepEqual(RI.translation(p).flags.filter(f => !/fast/.test(f.msg)), [], p.id); } assert.equal(new Set([RI.sample, ...RI.examples].map(p => p.genre)).size, 5); });
+await import('./core/geminisample.js');
+await ok('summary: a false age, a false number and Simplified Chinese are caught', () => { const p = copy(RI.sample); assert.deepEqual(RI.about(p), []); p.logline = { zh: '千年火龙祭礼。', en: 'An ancient 67,000-year ritual.', pt: 'Um ritual.' }; const m = RI.about(p).map(i => i.msg).join(' '); assert(/began in 1880/.test(m) && /67000/.test(m) && /Simplified/.test(m)); });
+await ok('summary: a story with almost no sources says so', () => { const p = copy(RI.sample); RI.allLines(p).forEach(x => { x.l.p = 'i'; x.l.cite = []; }); assert(RI.about(p).some(i => i.code === 'evidence')); });
+await ok('speech with no speaker is caught', () => { const p = copy(RI.sample); const x = RI.allLines(p).find(x => x.l.t === 'd'); x.l.t = 'a'; delete x.l.who; x.l.en = 'Is he still running a fever?'; assert(RI.form(p).issues.some(i => i.line === x.id && /no speaker/.test(i.msg))); });
+await ok('Simplified Chinese becomes Traditional, and Traditional is left alone', () => { assert.equal(RI.hant('她的头发白了，后来皇后说这里很干净。'), '她的頭髮白了，後來皇后說這裏很乾淨。'); const t = '大坑舞火龍，皇后、公里、若干'; assert.equal(RI.hant(t), t); });
+await ok('the saved Gemini story passes every check and rests on sources', () => { const p = RI.geminiSample; assert.deepEqual([...RI.verify(p), ...RI.consistency(p).issues, ...RI.form(p).issues, ...RI.about(p)], []); assert(RI.rights(p).count.a >= 5); });
 console.log(`${n} checks passed`);

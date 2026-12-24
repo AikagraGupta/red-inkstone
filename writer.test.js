@@ -3,9 +3,12 @@ import test from 'node:test';
 import { request, readAnswer } from './gemini.js';
 import './core/print.js';
 import './core/kb.js';
+import './core/hant.js';
 import './core/stage.js';
 import './core/core.js';
 import './core/sample.js';
+import './core/geminisample.js';
+import './core/replay.js';
 import './agent.js';
 
 const { agent, sample, allLines, timeline } = globalThis.RI;
@@ -93,7 +96,7 @@ test('resume keeps the world and completed episodes without repeating paid calls
     calls.push(opts.task);
     if (opts.task==='world') return {...world(),outline:Array(3).fill(world().outline[0])};
     if(calls.length===3 && !interrupted){interrupted=true;throw {code:'timeout'};}
-    return episode();
+    const e=episode(); Object.assign(e.scenes[0].lines[1],{t:'a',who:'',p:'a',cite:['grass']}); return e;
   });
   await assert.rejects(agent.run(api,input,ui,undefined,progress),{code:'timeout'});
   const p=await agent.run(api,input,ui,undefined,progress);
@@ -109,4 +112,41 @@ test('five comic panels survive, with the dragon behind the cast',async()=>{
   const out=await agent.run(fake(async (_,opts)=>opts.task==='world'?world():ep),brief,ui);
   assert.equal(timeline(out).length,5);
   assert.equal(timeline(out)[0].shot.stage.items[0].p,'dragon');
+});
+
+test('the schema asks for a speaker on every line',()=>{
+  const l=request('gemini-3.1-flash-lite','x',{task:'episode'}).generationConfig.responseJsonSchema.properties.scenes.items.properties.lines.items;
+  assert.ok(l.required.includes('who'));
+});
+test('speech without speakers or sources is sent back once, and a named speaker is kept',async()=>{
+  const prompts=[]; let n=0;
+  const mute=()=>{ const e=episode(); e.scenes[0].lines=[0,1,2].map(()=>({...tri,en:'Is he still ill?',who:'',t:'a',p:'i',cite:[]})); return e; };
+  const good=()=>{ const e=episode(); e.scenes[0].lines=[{...tri,en:'Is he still ill?',who:'ahkin',t:'a',p:'i',cite:[]},{...tri,en:'Pearl grass is bound to the rope.',who:'',t:'a',p:'a',cite:['grass']}]; return e; };
+  const out=await agent.run(fake(async(q,o)=>{ if(o.task==='world')return world(); if(o.task==='episode'){prompts.push(q);return n++?good():mute();} return {reply:'',changes:[]}; }),brief,ui);
+  assert.equal(prompts.length,2);
+  assert.match(prompts[1],/no speaker/);
+  const first=allLines(out)[0].l;
+  assert.equal(first.t,'d'); assert.equal(first.who,'ahkin');
+  assert.equal(allLines(out)[1].l.p,'a');
+});
+test('a false claim in the summary is sent back once',async()=>{
+  let n=0; const seen=[];
+  await agent.run(fake(async(q,o)=>{ if(o.task==='world'){seen.push(q);return n++?world():{...world(),logline:{...tri,en:'A thousand-year ritual.'}};} if(o.task==='episode')return episode(); return {reply:'',changes:[]}; }),brief,ui);
+  assert.equal(seen.length,2); assert.match(seen[1],/1880/);
+});
+
+test('the full run works without a key, and says what it did',async()=>{
+  const { replay, geminiSample } = globalThis.RI, log=[], steps=new Set();
+  const out=await agent.run(replay.model(()=>.01),replay.brief,{step:i=>steps.add(i),peek(){},log:e=>{const x={state:'on',...e};log.push(x);return d=>Object.assign(x,d);}});
+  assert.deepEqual([...steps],['look','world','write','check','repair','draw','review','pack']);
+  assert.equal(log.filter(e=>e.state==='on').length,0);
+  assert.equal(log.filter(e=>e.state==='back').length,3);
+  assert.equal(log.filter(e=>e.who==='ai').length,8);
+  assert.deepEqual(new Set(log.map(e=>e.tool).filter(Boolean)).size,8);
+  assert.deepEqual(allLines(out).map(x=>x.l.en),allLines(geminiSample).map(x=>x.l.en));
+});
+test('the shared audit finds a planted mistake',()=>{
+  const p=structuredClone(sample); p.episodes[0].scenes[0].lines[0].en='A 67-foot dragon arrives.'; const log=[];
+  const a=agent.audit(p,{log:e=>{const x={...e};log.push(x);return d=>Object.assign(x,d);}});
+  assert.ok(a.lines.length); assert.equal(log.length,5); assert.equal(agent.audit(sample,{}).lines.length,0);
 });

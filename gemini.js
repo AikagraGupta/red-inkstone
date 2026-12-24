@@ -13,7 +13,7 @@ const world = parts => obj({
   characters:list(character,2,4), outline:list(obj({title:tri,beats:str}),parts,parts)
 });
 const line = obj({t:choice('a','d'), who:str, ...tri.properties, p:choice('a','d','i'), cite:list(str), note:str},
-  ['t','zh','en','pt','p','cite']);
+  ['t','who','zh','en','pt','p','cite']);
 const item = obj({c:str,p:str,x:num,y:num,pose:str,mood:str,hold:str,flip:num},['x','y']);
 const shot = obj({size:str,move:str,dur:num,lens:str,lines:list(num,1),focus:str,alt:str,sound:str,
   stage:obj({set:str,time:str,items:list(item,0,8)})}, ['size','move','dur','lens','lines','alt','sound','stage']);
