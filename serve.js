@@ -45,8 +45,8 @@ export const server = http.createServer(async (q, r) => {
     if (q.method !== 'POST' || !/^application\/json/.test(q.headers['content-type'] || '')) return send(405, { code: 'method', message: 'Send JSON with POST.' });
     if (q.headers.origin && (!URL.canParse(q.headers.origin) || new URL(q.headers.origin).host !== q.headers.host)) return send(403, { code: 'origin', message: 'Requests must come from this app.' });
     if (!m) return send(503, { code: 'no_key', message: 'No model key is set. Run “npm run setup”, then restart.' });
-    if (PASS && !same(q.headers['x-app-password'] || '', PASS)) return send(401, { code: 'locked', message: 'This studio needs its password before it can write.' });
-    if (tooMany(q.socket.remoteAddress)) return send(429, { code: 'rate_limited', message: 'That is this hour’s limit for one visitor. Try again later.' });
+    if (PASS && !same(q.headers['x-app-password'] || '', PASS)) return send(401, { code: 'locked', message: 'That password isn’t right. Try again.' });
+    if (tooMany(q.socket.remoteAddress)) return send(429, { code: 'rate_limited', message: 'You’ve reached this hour’s limit. Try again later.' });
     const chunks = [];
     let bytes = 0;
     try {
@@ -61,7 +61,7 @@ export const server = http.createServer(async (q, r) => {
     catch { return send(400, { code: 'json', message: 'Invalid JSON.' }); }
     if (typeof d?.input !== 'string' || !d.input.trim()) return send(400,{code:'input',message:'Nothing to write.'});
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 120e3); r.on('close', () => { if (!r.writableEnded) ac.abort(); });
-    try { const result = await m.ask(d.input, {task:d.task, parts:d.parts, webSearch:d.webSearch === true}, ac.signal); return result ? send(200, typeof result === 'string' ? {text:result} : result) : send(502, { code: 'empty', message: 'The model sent an empty answer.' }); } catch (e) { return send(e.status || 504, { code: e.code && e.status ? e.code : 'timeout', message: e.status ? e.message : 'The model took too long to answer.' }); } finally { clearTimeout(t); }
+    try { const result = await m.ask(d.input, {task:d.task, parts:d.parts, webSearch:d.webSearch === true}, ac.signal); return result ? send(200, typeof result === 'string' ? {text:result} : result) : send(502, { code: 'empty', message: 'The AI didn’t send anything back. Try again.' }); } catch (e) { return send(e.status || 504, { code: e.code && e.status ? e.code : 'timeout', message: e.status ? e.message : 'The model took too long to answer.' }); } finally { clearTimeout(t); }
   }
   if (url.pathname === '/favicon.ico') { r.writeHead(204); return r.end(); }
   const asset = new Map([

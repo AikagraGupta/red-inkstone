@@ -99,28 +99,28 @@
   function rights(p) {
     const k = packOf(p), L = allLines(p), n = t => L.filter(x => x.l.p === t).length, living = k.kind === 'living';
     const src = k.kind === 'public' ? 'Public domain' : living ? 'Living heritage' : 'To be cleared';
-    const items = [{ el: `${k.zh} ${k.en}`, cls: src, can: living ? 'Check the source version, performance permissions and community expectations.' : k.kind === 'public' ? 'Check the status of the underlying text and the edition in the target market.' : 'Confirm who owns this before you publish.', act: living ? `Consult ${k.steward.en} before filming and credit them on screen.` : k.kind === 'public' ? 'Name the edition you worked from. A modern translation or annotation has its own copyright.' : 'Find the owner and get a written licence.' }];
-    p.characters.forEach(c => items.push({ el: `${c.zh} ${c.en}`, cls: c.p === 'i' ? 'Original' : c.p === 'd' ? 'Shared tradition' : src, can: c.p === 'i' ? 'Review the name, design and backstory for originality and rights.' : 'Check the source figure and any existing portrayals before release.', act: c.p === 'i' ? 'List in the character schedule of any licence.' : c.care || 'Do not claim the figure itself in a licence.' }));
-    (p.originals || []).forEach(o => items.push({ el: o.en, cls: 'Original', can: 'Review the contribution and confirm who can license it.', act: o.act || 'Include in the story schedule of any licence.' }));
-    items.push({ el: 'Puppets, sets and storyboard', cls: 'Original', can: 'Drawn by code written for this project. The print style pays tribute to Liu Sheng’s ticket series and to 1980s admission tickets. No artwork was copied or traced.', act: 'Credit the reference, and keep the project file as the record of how each frame was made.' });
+    const items = [{ el: `${k.zh} ${k.en}`, cls: src, can: living ? 'People still practise this today. Ask them before you perform or film it.' : k.kind === 'public' ? 'The original text is usually free to use. Check the rules in the country where you’ll show it.' : 'We don’t know who owns this. Find out before you publish.', act: living ? `Talk to ${k.steward.en} before you film, and thank them on screen.` : k.kind === 'public' ? 'Say which edition you used. A modern translation or set of notes has its own copyright.' : 'Find the owner and get permission in writing.' }];
+    p.characters.forEach(c => items.push({ el: `${c.zh} ${c.en}`, cls: c.p === 'i' ? 'Original' : c.p === 'd' ? 'Shared tradition' : src, can: c.p === 'i' ? 'A new character, made up for this story.' : 'An existing figure. Look at how others have shown them before you release this.', act: c.p === 'i' ? 'If you sell the story, name this character in the contract.' : c.care || 'Don’t say you own this figure.' }));
+    (p.originals || []).forEach(o => items.push({ el: o.en, cls: 'Original', can: 'A new idea, made up for this story.', act: o.act || 'If you sell the story, mention this in the contract.' }));
+    items.push({ el: 'The drawings', cls: 'Original', can: 'Our own code drew these. Nothing was copied or traced. The style is a tribute to Liu Sheng’s ticket series and to 1980s admission tickets.', act: 'Mention the tribute, and keep the story file to show how the pictures were made.' });
     return { items, count: { a: n('a'), d: n('d'), i: n('i'), all: L.length }, living, edits: p.edits || [] };
   }
   /* market_review — legal duties carry a source; everything else is editorial advice */
   function compliance(p, mk) {
     const k = packOf(p), L = allLines(p), o = [], hit = (re, t) => L.filter(x => new RegExp(re, 'i').test(x.l.en + ' ' + x.l.zh) && (!t || x.l.t === t)).map(x => x.id);
     const push = (type, title, why, act, lines, url) => o.push({ type, title, why, act, lines: lines || [], url });
-    if (mk === 'hk') push('duty', 'Label AI content for Mainland platforms', 'China’s labelling measures have applied since 1 September 2025. They ask for a visible label and one in the file’s metadata.', 'Exported scripts, reports, PDFs and frames carry the label. Add a closing title card to the finished film.', [], 'https://cms.law/en/chn/legal-updates/china-releases-ai-content-labeling-rules');
-    if (mk === 'pt') push('duty', 'Disclose AI-generated content', 'Article 50 of the EU AI Act has applied since 2 August 2026. Creative works may disclose in a way that does not spoil the work.', 'Add a closing title card and keep the label in the file’s metadata.', [], 'https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force');
-    if (mk === 'uk' || mk === 'us' || mk === 'my') push('advice', 'Say that AI was used', 'Platforms ask for it even where the law does not.', 'Add a closing title card.', []);
+    if (mk === 'hk') push('duty', 'Label it as AI on Mainland platforms', 'China has required this since 1 September 2025. You need a label people can see, and one inside the file.', 'The files you download from here already have the label. Add a line at the end of the finished film too.', [], 'https://cms.law/en/chn/legal-updates/china-releases-ai-content-labeling-rules');
+    if (mk === 'pt') push('duty', 'Say that AI was used', 'Article 50 of the EU AI Act has required this since 2 August 2026. For creative work, you can do it in a way that doesn’t spoil the film.', 'Add a line at the end of the film, and keep the label inside the file.', [], 'https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force');
+    if (mk === 'uk' || mk === 'us' || mk === 'my') push('advice', 'Say that AI was used', 'Many platforms ask for this, even where the law doesn’t.', 'Add a line at the end of the film.', []);
     const kill = hit('python|snake|蟒|蛇').filter(i => L.find(x => x.id === i).l.t === 'a');
-    if (kill.length && k.id === 'taihang') push(p.audience === 'family' ? 'change' : 'advice', 'An animal is killed on screen', p.audience === 'family' ? 'Family ratings are sensitive to visible harm to animals.' : 'Some viewers will object.', 'Cut from the raised pole to the morning after. The storyboard already does.', kill.slice(0, 3));
+    if (kill.length && k.id === 'taihang') push(p.audience === 'family' ? 'change' : 'advice', 'An animal is killed on screen', p.audience === 'family' ? 'Showing an animal being hurt can affect a family rating.' : 'Some people won’t like it.', 'Don’t show it. Go straight from the raised pole to the next morning, as the pictures here do.', kill.slice(0, 3));
     const pl = hit('plague|epidemic|cough|sick|瘟疫|咳');
-    if (pl.length && mk !== 'hk') push('advice', 'An epidemic in a Chinese village', 'After 2020 this image can be read as a slur overseas.', 'Stay with the villagers as the people who respond. Never frame them as the source.', pl.slice(0, 3));
+    if (pl.length && mk !== 'hk') push('advice', 'An illness spreads in a Chinese village', 'Since 2020, some people abroad may see this as an insult.', 'Show the villagers helping each other. Never suggest they caused it.', pl.slice(0, 3));
     const rel = hit('temple|prayer|dream|Bodhisattva|incense|Lin Fa Kung|菩薩|點睛|香');
-    if (rel.length && (mk === 'my' || mk === 'us')) push(mk === 'my' ? 'change' : 'advice', 'Worship is shown', mk === 'my' ? 'Broadcasters there usually review scenes of non-Muslim worship. Ask a local reviewer.' : 'Viewers may take it as fantasy.', 'Present the rite as this village’s custom. Add the caption “A Hakka village rite, Hong Kong”.', rel.slice(0, 4));
-    if (hit('dragon|火龍').length && mk !== 'hk') push('advice', 'A dragon that protects', 'Western stories train audiences to expect a monster.', 'Episode 2 must show people making it before anyone sees it lit. The first good look is of hands and grass.', hit('dragon').slice(0, 2));
-    if (hit('firecracker|炮竹').length) push('change', 'Firecrackers on set', 'In Hong Kong they need government permission.', 'Budget for visual effects, or apply early. The shooting schedule flags the scene.', hit('firecracker|炮竹').slice(0, 3));
-    if (k.kind === 'living') push('advice', 'A living community is portrayed', 'The people who dance this dragon will see your film.', `Share the script with ${k.steward.en} before lock.`, []);
+    if (rel.length && (mk === 'my' || mk === 'us')) push(mk === 'my' ? 'change' : 'advice', 'People are shown praying', mk === 'my' ? 'Broadcasters there usually look closely at scenes of non-Muslim worship. Ask someone local.' : 'Viewers may think it’s made up.', 'Make it clear this is a real village custom. Add the caption “A Hakka village rite, Hong Kong”.', rel.slice(0, 4));
+    if (hit('dragon|火龍').length && mk !== 'hk') push('advice', 'The dragon is on our side', 'In many Western stories, dragons are monsters.', 'Show people building it before you show it lit up, so viewers know it’s friendly.', hit('dragon').slice(0, 2));
+    if (hit('firecracker|炮竹').length) push('change', 'There are firecrackers', 'You need government permission to use them in Hong Kong.', 'Apply early, or add them with effects afterwards. The shooting plan shows which scenes have them.', hit('firecracker|炮竹').slice(0, 3));
+    if (k.kind === 'living') push('advice', 'This is about real people', 'The people who still do this will see your film.', `Show the script to ${k.steward.en} before you finish it.`, []);
     return o;
   }
   /* shoot_schedule */
@@ -165,7 +165,7 @@
     }).join('\n');
     o += `\n\n## Sources\n\n` + Object.entries(k.sources).map(([id, s]) => `- ${id}: ${s.t}. ${s.by}. ${s.url || ''}`).join('\n');
     if ((p.edits || []).length) o += `\n\n## Revision history\n\nIncludes manual edits and accepted model suggestions.\n\n` + p.edits.map(e => `- ${e.at} line ${e.line}: ${e.what}`).join('\n');
-    return o + '\n';
+    return o + '\n' + (RI.review ? '\n'+RI.review.report(p,mk) : '');
   }
   // Accept a model's draft only after it has been cleaned: unknown fields dropped, marks downgraded to what the sources support
   // A shot lasts at least as long as its dialogue takes to read, or to say aloud in a podcast
