@@ -28,7 +28,7 @@ Settings, all optional, go in `.env`: `GEMINI_MODEL`, `PORT`, `HOST`, `RUNS_PER_
 4. The run page shows every step as it happens: each request to the model, each tool, how long it took and what came back. When it’s done, press **Watch it now**.
 5. Each story has eight pages: **Watch**, **Script**, **Memory** (who has what, who knows what, scene by scene), **Facts**, **Countries**, **Who owns what**, **Files** and **Making of** (the full record of the run).
 6. **Try the tools** runs each of the eight tools by hand. Type a claim, break a plot, draw a shot.
-7. In **Script**, ask for any change, such as “Make it a storm. Give Cho a yellow coat.” It can rewrite lines, change a scene’s hour or weather, change what someone wears in every shot, and change how they act. You see before and after pictures first, and nothing changes until you press **Apply changes**. This was tested with a simulated provider and with saved answers, not yet with live Gemini.
+7. In **Script**, choose **All scenes** for the current episode or select a scene beside its heading. For example, open episode 3 of **The Grass Dragon**, choose **Select 3.2** and ask “Make it a storm. Give Cho a yellow coat.” Scene selection limits script, weather and acting edits. Clothes and other appearance changes follow the character throughout the story. The studio retries an out-of-scope proposal once and rejects it if it still exceeds the selection. Review the before and after pictures and text, then press **Apply changes** or **Discard**. The example above was tested with live Gemini.
 8. **Characters** starts from anyone in any story, or from nobody. Change age, height, build, skin, 18 hairstyles, face paint, glasses, hats, clothes, patterns, layers, colours, pose and mood. **Swap them in** redraws every shot of a finished story, and can change the name in every line. **Write a new story with them** sends up to three to the writer, who must use them; their names and looks are put back exactly as you made them.
 9. **What’s happening**, at the top right, lists everything done on the page. Every edit runs the checks again.
 
@@ -91,6 +91,8 @@ Every story you write is kept in the browser and shown on Home. **Tell it anothe
 `agent.js` reports every step through `ui.log({ who, tool, text })`, which returns a function that closes the entry with its result and timing. The page draws those entries. `RI.agent.audit(project, ui)` is the full set of checks, and the same code runs during a run, after each edit and on Making of. `core/replay.js` stands in for the model during the full run.
 
 The quick checks take milliseconds, so the page shows them one after another. The times printed are the real ones.
+
+When writing with saved characters, the studio checks the storyboard for each selected character. If any are missing, it asks for a revised final part. A second omission stops the run with the missing names so you can retry the unfinished part.
 
 ## How the pictures are made
 

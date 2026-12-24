@@ -56,7 +56,8 @@ main{padding-top:0}.top{padding-top:96px}
 #diff .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}#diff .fr{position:relative;overflow:hidden;border-radius:6px;aspect-ratio:16/9}#diff figcaption{font-size:.875rem;font-weight:700;margin-top:4px}
 #compare footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:12px 20px;background:var(--card);border-top:1px solid var(--sep)}
 #compare footer .btn{margin:0}
-</style></head><body>
+</style>
+</head><body>
 <header id="hdr"><a class="brand" href="#start"><b lang="zh">脂硯</b>Red Inkstone</a><nav aria-label="Main"><a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg>Home</a><a href="#make"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Make a story</a><a href="#characters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></svg>Characters</a><a href="#tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6.500a4 4 0 0 0 5 5L11 20l-4-4 8.500-8.500zM5 8l3-3"/></svg>Try the tools</a><a href="#system"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1"/></svg>How it works</a></nav>
 <button class="hbtn" id="actb" type="button" aria-expanded="false" aria-controls="act"><i aria-hidden="true"></i><span class="lg1">What’s happening</span><span class="sm1" aria-hidden="true">Log</span></button><button class="hbtn" id="me" type="button" aria-label="Change who is making this"><span></span></button></header>
 <div id="tabs" role="navigation" aria-label="This story" hidden><strong id="tabt"></strong><a href="#film">Watch</a><a href="#script">Script</a><a href="#memory">Memory</a><a href="#world">Facts</a><a href="#markets">Countries</a><a href="#rights">Who owns what</a><a href="#deliver">Files</a><a href="#making">Making of</a></div>
@@ -101,11 +102,28 @@ main{padding-top:0}.top{padding-top:96px}
 .ln{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 8px;padding:13px 0;border-top:1px solid var(--sep);scroll-margin:45vh;position:relative;transition:opacity .3s}.ln .t{font-size:1.1875rem;line-height:1.42}.ln .t.zh{font-size:1.3125rem;line-height:1.5}.ln .act{color:var(--ink2);font-style:italic}.ln .act.zh{font-style:normal}.ln .who{display:block;font-size:.875rem;font-weight:600;color:var(--gold)}.ln .note{grid-column:2;font-size:.9375rem;line-height:1.4;color:var(--proof);padding-top:4px}.ln .note:empty{display:none}.ln .mark{border:0;background:none;width:40px;height:44px;margin:-9px 0 0 -6px;display:grid;place-items:center;border-radius:12px}.ln .mark:hover{background:var(--fill)}.ln.bad{background:var(--proofbg);margin-inline:-14px;padding-inline:14px;border-radius:14px;border-color:transparent}.ln .bug{font-weight:600;color:#fff}.ln .bug+.bug{margin-top:7px}.ln .ed{grid-column:3;grid-row:1;margin-top:-9px;font-size:.9375rem;padding:0 8px;opacity:0}.ln:hover .ed,.ln:focus-within .ed,.ln.now .ed{opacity:1}@media(hover:none){.ln .ed{opacity:1}}.ln textarea{width:100%;min-height:104px;border:0;border-radius:14px;background:#fff;color:#14101c;padding:14px;font-size:1.1875rem}
 .ask{position:fixed;z-index:20;right:max(20px,2.4vw);bottom:22px;width:calc(max(500px,44vw) - max(40px,4.8vw));display:flex;gap:6px;padding:6px 6px 6px 22px;height:62px;background:color-mix(in srgb,var(--room) 74%,transparent)}.ask input{flex:1;border:0;background:none;outline:0;font-size:1.0625rem}.ask input::placeholder{color:#fff;opacity:.86}.ask .btn{min-height:50px}.ask:focus-within{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:1080px){.desk{grid-template-columns:minmax(0,1fr)}.look{height:36svh;z-index:8}.look .lb{left:20px;right:20px;bottom:12px}.look .lb{flex-wrap:nowrap}.look .lb p{font-size:1.0625rem;line-height:1.25}.pane{padding-top:22px;padding-bottom:180px}.ask{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100% - 28px))}.ln{scroll-margin:50vh}}@media(max-width:820px){.ask{bottom:calc(86px + env(safe-area-inset-bottom,0px));padding-left:18px}.pane{padding-inline:20px}}
+.scene{scroll-margin-top:140px}
+.sceneHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px}
+.sceneHead h2{padding:0;min-width:0;overflow-wrap:anywhere}
+.scenePick{flex:none;border:1px solid #ffffff50;border-radius:7px;height:36px;padding:0 12px;font-size:.875rem;font-weight:600}
+.scenePick:hover{background:#ffffff1c}
+.scenePick[aria-pressed=true]{color:#171324;background:#ffcf43;border-color:transparent}
+#askf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;height:auto;padding:8px 8px 8px 16px}
+#askf input{width:100%;min-width:0}
+.scopeBar{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.875rem;padding-right:6px}
+.scopeBar select{min-width:0;flex:1;background:#0003;border:1px solid #ffffff40;color:white;font-size:inherit;padding:4px 8px;border-radius:6px;height:34px;text-overflow:ellipsis}
+.scopeBar option{background:#181829;color:white}
+.scopeBar small{color:#ffffffe0;font-size:.8125rem}
+#lines{padding-bottom:70px}
+@media(max-width:480px){.scopeBar small{max-width:94px;line-height:1.15}.scenePick{padding:0 8px}}
+@media(max-width:1080px){.scene{scroll-margin-top:calc(136px + 34svh)}}
+@media(max-width:820px){body[data-view=script] #toast{bottom:calc(198px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:1080px) and (max-height:620px){body[data-view=script] .look{position:relative;top:0}.scene{scroll-margin-top:130px}}
 </style>
 <div class="desk"><div class="look" id="look"><div class="pic pap" id="spic"><div class="wx"></div></div><div class="shade"></div><div class="lb"><p id="slug"></p><button class="btn sm glassb" id="from"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>Play from here</button></div></div>
 <div class="pane"><p class="s2" id="story" style="font-weight:600"></p><h1 id="se"></h1><div class="bar"><div class="seg" id="eps" role="group" aria-label="Episode"></div><div class="seg" id="langs" role="group" aria-label="Language"></div></div><div class="key" id="key"></div>
 <div class="bar"><span id="status" role="status"></span><button class="txt" id="undo" hidden>Undo</button><button class="txt" id="plant">Plant four mistakes</button></div><div id="about2"></div><div id="lines"></div></div></div>
-<form class="ask glass" id="askf"><label class="sr" for="ask">Ask for a change</label><input id="ask" maxlength="400" autocomplete="off"><button class="btn sm" id="askb">Revise</button></form>
+<form class="ask glass" id="askf"><div class="scopeBar"><label for="scope">Edit</label><select id="scope" aria-describedby="scopeNote"></select><small id="scopeNote">Looks apply story-wide</small></div><label class="sr" for="ask">Ask for a change</label><input id="ask" maxlength="400" autocomplete="off"><button class="btn sm" id="askb">Revise</button></form>
 </section>
 <section data-v="memory" hidden>
 <div class="w top" style="padding-bottom:70px;max-width:1320px"><h1>What the story remembers</h1><p style="max-width:66ch;margin-top:8px;font-size:1.1875rem">As each scene is written, we note who has what, who knows what and who promised what. The next part is written with this list in view, then the whole story is replayed against it.</p><p id="memst" style="margin-top:14px;font-weight:700"></p><div class="box" style="margin-top:22px"><h2>Scene by scene</h2><div class="scroll" style="padding:0 14px 16px"><table class="grd" id="grd"></table></div></div><div class="mem" id="mem"></div></div>

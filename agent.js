@@ -83,7 +83,7 @@ The stage is 1600 wide by 900 high. Characters stand with feet at y 850 to 890 a
       }
       if (!value || !Array.isArray(value.outline) || value.outline.length!==gen.parts ||
           !value.outline.every(x=>x?.title?.en && x.beats) || !value.title?.en || !value.title.zh ||
-          !Array.isArray(value.rules) || !Array.isArray(value.characters) || !value.characters.length ||
+          !Array.isArray(value.rules) || !Array.isArray(value.characters) || !value.characters.length || value.characters.length > 6 ||
           !value.characters.every(c=>/^[a-z][a-z0-9]*$/.test(c?.id||'') && c.en && c.zh) ||
           new Set(value.characters.map(c=>c.id)).size!==value.characters.length)
         invalid('Return all requested parts and unique cast IDs.');
@@ -97,16 +97,32 @@ The stage is 1600 wide by 900 high. Characters stand with feet at y 850 to 890 a
     progress.world=structuredClone(w);
     if (base) Object.assign(w, { characters: base.characters, rules: base.rules, spirit: base.spirit });
     // The writer decides what a chosen character does. Who they are and how they look stays as it was made
-    else for (const c of chosen) { const x = w.characters.find(q => q.id === c.id); if (x) Object.assign(x, { en: c.en, zh: c.zh, age: c.age, look: c.look, unseen: undefined, p: 'i' }, c.want ? { want: c.want } : {}); }
+    else for (const c of chosen) { const x = w.characters.find(q => q.id === c.id); if (x) Object.assign(x, { en: c.en, zh: c.zh, age: c.age, role: c.role || x.role, look: c.look, unseen: undefined, p: 'i' }, c.want ? { want: c.want } : {}); }
     ui.step('world', 'ok', `${(w.characters || []).map(c => c.en).join(', ')}. ${(w.logline || {}).en || ''}`);
     if (ui.peek) try { ui.peek({ id: 'draft', pack: k.id === 'web' ? 'web' : k.id, packData: k.id === 'web' ? k : undefined, genre: b.genre, audience: b.audience, market: b.market, ...w, outline: undefined, episodes: [] }); } catch {}
+    // Check the same capped, cleaned stage items the renderer will actually receive.
+    const absent = episodes => {
+      if (!chosen.length) return [];
+      const { project } = RI.normalise({ ...structuredClone(w), pack: k.id, packData: k, genre: b.genre, episodes: structuredClone(episodes) });
+      const shown = new Set(RI.timeline(project).flatMap(x => x.shot.stage.items.map(item => item.c)));
+      return chosen.filter(c => !shown.has(c.id));
+    };
     const eps = [], N = gen.parts;
     progress.episodes ||= [];
     for (let i = 0; i < N; i++) {
       ui.step('write', 'on', `Part ${i + 1} of ${N}: ${w.outline[i].title.en}`);
       const share = b.genre === 'picture' ? '' : ' At least a third of the lines are dialogue.';
-      const ask = `${ctx}\nWORLD\n${JSON.stringify({ title: w.title, spirit: w.spirit, rules: w.rules, characters: (w.characters || []).map(({ look, ...c }) => c), outline: w.outline })}\n\nALREADY WRITTEN\n${eps.map((x, j) => `Part ${j + 1}: ` + x.scenes.map(s => s.lines.map(l => (l.who ? l.who + ': ' : '') + l.en).join(' / ')).join(' // ')).join('\n') || 'nothing yet'}\n\nLEDGER SO FAR\n${eps.flatMap((x, j) => x.scenes.flatMap((s, q) => (s.events || []).map(v => `${j + 1}.${q + 1} ${JSON.stringify(v)}`))).join('\n') || 'empty'}\n\nWrite part ${i + 1} of ${N}. ${gen.ask}.${share} In at least two "a" lines, show a listed fact happening on screen and cite it. ${LINE}\n${EVENT}\n${STAGE}\nReturn JSON {"title":{"zh":"","en":"","pt":""},"scenes":[{"int":true|false,"modern":true if set today,"place":{"zh":"","en":""},"time":{"zh":"","en":"NIGHT"},"past":true only for a memory,"events":[...],"lines":[...],"shots":[...]}]}`;
-      const e = progress.episodes[i] ? structuredClone(progress.episodes[i]) : await generate(sample, ask, {...o,task:'episode',say:`Ask the AI to write part ${i+1} of ${N}`}, (value,strict)=>validateEpisode(value,w,strict && {genre:b.genre,facts:k.facts}),
+      const missing = absent(eps);
+      const castNote = missing.length ? `\n${i === N - 1 ? 'Required in this part' : 'Introduce when appropriate'}: show ${missing.map(c => c.id).join(', ')} acting on screen. Include each as a character item with its exact c id in shots[].stage.items. A list of names or off-screen dialogue does not count.` : '';
+      const ask = `${ctx}\nWORLD\n${JSON.stringify({ title: w.title, spirit: w.spirit, rules: w.rules, characters: (w.characters || []).map(({ look, ...c }) => c), outline: w.outline })}\n\nALREADY WRITTEN\n${eps.map((x, j) => `Part ${j + 1}: ` + x.scenes.map(s => s.lines.map(l => (l.who ? l.who + ': ' : '') + l.en).join(' / ')).join(' // ')).join('\n') || 'nothing yet'}\n\nLEDGER SO FAR\n${eps.flatMap((x, j) => x.scenes.flatMap((s, q) => (s.events || []).map(v => `${j + 1}.${q + 1} ${JSON.stringify(v)}`))).join('\n') || 'empty'}\n\nWrite part ${i + 1} of ${N}. ${gen.ask}.${share}${castNote} In at least two "a" lines, show a listed fact happening on screen and cite it. ${LINE}\n${EVENT}\n${STAGE}\nReturn JSON {"title":{"zh":"","en":"","pt":""},"scenes":[{"int":true|false,"modern":true if set today,"place":{"zh":"","en":""},"time":{"zh":"","en":"NIGHT"},"past":true only for a memory,"events":[...],"lines":[...],"shots":[...]}]}`;
+      const last = i === N - 1;
+      if (last && progress.episodes[i] && absent([...eps, progress.episodes[i]]).length) progress.episodes.length = i;
+      const e = progress.episodes[i] ? structuredClone(progress.episodes[i]) : await generate(sample, ask, {...o,task:'episode',say:`Ask the AI to write part ${i+1} of ${N}`}, (value,strict)=>{
+        const draft = validateEpisode(value,w,strict && {genre:b.genre,facts:k.facts});
+        const unseen = last ? absent([...eps, draft]) : [];
+        if (unseen.length) invalid(`Missing on screen: ${unseen.map(c=>c.id+' ('+c.en+')').join(', ')}. Include each in a shot’s stage.items using their c id.`);
+        return draft;
+      },
         e=>{ log({who:'code',tool:'world_check',state:'back',text:`Sent part ${i+1} back. ${plain(e.message)}`,detail:['What we told the AI: '+e.message]})(); ui.step('write','on','Part '+(i+1)+' of '+N+': asking for a better draft'); }, ask.replace(gen.ask, gen.less));
       eps.push(e);
       progress.episodes[i]=structuredClone(e);
@@ -224,18 +240,19 @@ The stage is 1600 wide by 900 high. Characters stand with feet at y 850 to 890 a
   // A change can reach the pictures too: the hour and weather of a scene, how someone acts in a shot, what someone wears everywhere
   const HOUR = { night: ['夜', 'NIGHT', 'Noite', 'night'], storm: ['暴雨夜', 'STORMY NIGHT', 'Noite de tempestade', 'a stormy night'], dawn: ['黎明', 'DAWN', 'Amanhecer', 'dawn'], day: ['日', 'DAY', 'Dia', 'daytime'], dusk: ['黃昏', 'DUSK', 'Crepúsculo', 'dusk'] };
   const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .68).toString(16).padStart(2, '0')).join('');
-  function redraw(p, r, epN) {
+  function redraw(p, r, epN, sceneId) {
     const e = p.episodes.find(x => x.n === epN), T = RI.timeline(p).filter(x => x.ep === e), drawn = [], close = { CU: 0, MCU: 1, MS: 2, LS: 3, ELS: 4 };
-    const shows = id => T.filter(x => x.shot.stage.items.some(i => i.c === id)).sort((a, b) => (close[a.shot.size] ?? 2) - (close[b.shot.size] ?? 2));
+    const rank = x => (sceneId && !x.id.startsWith(sceneId) ? 10 : 0) + (close[x.shot.size] ?? 2);
+    const shows = id => T.filter(x => x.shot.stage.items.some(i => i.c === id)).sort((a, b) => rank(a) - rank(b));
     for (const c of (Array.isArray(r?.scenes) ? r.scenes : []).slice(0, 8)) {
-      const s = e.scenes.find((x, i) => `${e.n}.${i + 1}` === String(c?.id)), h = HOUR[c?.time]; if (!s || !h || s.modern || !s.shots.length || s.shots.every(x => x.stage.time === c.time)) continue;
-      const was = (HOUR[s.shots[0].stage.time] || HOUR.night)[3];
+      const s = e.scenes.find((x, i) => `${e.n}.${i + 1}` === String(c?.id)), h = HOUR[c?.time]; if (!s || !Object.hasOwn(HOUR, c.time) || !s.shots.length || s.shots.every(x => x.stage.time === c.time)) continue;
+      const was = HOUR[s.shots[0].stage.time]?.[3] || s.time.en.toLowerCase();
       for (const x of s.shots) { x.stage.time = c.time; x.stage.items = x.stage.items.filter(i => !['rain', 'lightning'].includes(i.p)); if (c.time === 'storm' && !s.int) { if (['LS', 'ELS'].includes(x.size)) x.stage.items.unshift({ p: 'lightning' }); x.stage.items.push({ p: 'rain' }); } }
       s.time = { zh: h[0], en: h[1], pt: h[2] }; const i = e.scenes.indexOf(s) + 1, mine = T.filter(x => x.id.startsWith(`${e.n}.${i}`)); drawn.push({ label: `Scene ${e.n}.${i}: ${was} becomes ${h[3]}`, shot: (mine.find(x => x.shot.stage.items.some(q => q.c)) || mine[0]).id, line: `${e.n}.${i}.1` });
     }
     for (const c of (Array.isArray(r?.cast) ? r.cast : []).slice(0, 6)) {
       const who = p.characters.find(x => x.id === c?.id && x.look); if (!who) continue; const L = {};
-      for (const k of ['cloth', 'cloth2', 'trim', 'pant']) if (/^#[0-9a-f]{6}$/i.test(c[k] || '')) L[k] = c[k]; if (L.cloth && !L.cloth2) L.cloth2 = darker(L.cloth); if (S.STYLES.includes(c.style)) L.style = c.style; if (S.WEAR.includes(c.wear)) L.wear = c.wear; for (const k in S.LOOK) if (S.LOOK[k].includes(c[k])) L[k] = c[k]; else if (c[k] === 'none' && who.look[k]) L[k] = undefined;
+      for (const k of ['cloth', 'cloth2', 'trim', 'pant', 'hair']) if (/^#[0-9a-f]{6}$/i.test(c[k] || '')) L[k] = c[k]; if (L.cloth && !L.cloth2) L.cloth2 = darker(L.cloth); if (S.STYLES.includes(c.style)) L.style = c.style; if (S.WEAR.includes(c.wear)) L.wear = c.wear; for (const k in S.LOOK) if (S.LOOK[k].includes(c[k])) L[k] = c[k]; else if (c[k] === 'none' && who.look[k]) L[k] = undefined;
       if (!Object.keys(L).some(k => who.look[k] !== L[k])) continue; if (L.cloth) delete who.look.patch; Object.assign(who.look, L); const all = RI.timeline(p).filter(x => x.shot.stage.items.some(i => i.c === who.id)), best = shows(who.id)[0] || all[0]; if (best) drawn.push({ label: `${who.en}’s look, in all ${all.length} shots`, shot: best.id });
     }
     for (const c of (Array.isArray(r?.acting) ? r.acting : []).slice(0, 12)) {
@@ -244,11 +261,26 @@ The stage is 1600 wide by 900 high. Characters stand with feet at y 850 to 890 a
     }
     return drawn;
   }
-  async function revise(sample, p, epN, ask, signal) {
+  async function revise(sample, p, epN, ask, signal, sceneId = '') {
     const k = RI.packOf(p), e = p.episodes.find(x => x.n === epN);
-    const r = await sample.json(`You are revising one episode of a story based on ${k.zh} ${k.en}.\nFACTS\n${factSheet(k)}\nRULES\n${(p.rules || []).join('\n')}\nCAST\n${p.characters.map(c => `${c.id}: ${c.zh} ${c.en}, ${c.role}. Wants: ${c.want}`).join('\n')}\nOTHER EPISODES\n${p.episodes.filter(x => x.n !== epN).map(x => `${x.n}: ` + x.scenes.map(s => s.lines.map(l => l.en).join(' / ')).join(' // ')).join('\n')}\nTHIS EPISODE\n${RI.allLines(p).filter(x => x.e === e).map(x => `${x.id} ${JSON.stringify(x.l)}`).join('\n')}\nPICTURES IN THIS EPISODE\n${e.scenes.map((s, i) => `${e.n}.${i + 1} ${s.place.en}, ${s.shots[0]?.stage.time}: ` + RI.timeline(p).filter(x => x.ep === e && x.id.startsWith(`${e.n}.${i + 1}`)).map(x => `${x.id} ` + (x.shot.stage.items.filter(q => q.c).map(q => `${q.c} ${q.pose} ${q.mood}`).join(', ') || 'nobody')).join('; ')).join('\n')}\nCLOTHES\n${p.characters.filter(c => c.look).map(c => `${c.id}: ${c.look.cloth}`).join(', ')}\n\nREQUEST FROM THE WRITER: ${ask}\n\n${LINE}\nChange as few lines as the request needs. If the request breaks a fact or rule, do the closest thing that does not, and say so. Return JSON {"reply":"one plain sentence on what you changed or why not","changes":[{"id":"line id","line":{complete line}}]}. Only change lines with existing IDs in this episode. Preserve all three languages. Use an empty changes array when no change is needed.\nWhen the request changes what we see, add any of these. The pictures are redrawn from them: "scenes":[{"id":"${epN}.1","time":"night|storm|dawn|day|dusk"}], "cast":[{"id":"cast id","cloth":"#rrggbb","trim":"#rrggbb"}] for how someone looks in the whole story, adding only what is asked for from ${Object.entries({ style: S.STYLES, wear: S.WEAR, ...S.LOOK }).map(([k, v]) => `"${k}":"${v.join('|')}"`).join(', ')} ("none" takes it off), "acting":[{"shot":"${epN}.1A","who":"cast id","pose":"${S.POSES.join('|')}","mood":"${S.MOODS.join('|')}"}]. If the hour or weather changes, also change any line that names the old one.`, { signal, modelTier:'default',task:'edits' });
-    const out = apply(structuredClone(p), r, RI.allLines(p).filter(x=>x.e===e).map(x=>x.id));
-    return {...out,drawn:redraw(out.project,r,epN),reply:String(r.reply||'')};
+    const scene = sceneId && e?.scenes.find((s, i) => `${epN}.${i+1}` === sceneId);
+    if (!e || (sceneId && !scene)) invalid('Select a scene in this episode.');
+    const allowed = RI.allLines(p).filter(x => x.e === e && (!scene || x.s === scene));
+    const shots = new Set(RI.timeline(p, epN).filter(x => x.scene === scene).map(x => x.id));
+    const scope = scene ? `\nEDIT ONLY SCENE ${sceneId} (${scene.place.en}). Allowed lines: ${allowed.map(x=>x.id).join(', ')}. Allowed shots: ${[...shots].join(', ')}. Other scenes are read-only context. Change character appearance only when explicitly requested. Appearance applies across the story.` : '';
+    const prompt = `You are revising one episode of a story based on ${k.zh} ${k.en}.\nFACTS\n${factSheet(k)}\nRULES\n${(p.rules || []).join('\n')}\nCAST\n${p.characters.map(c => `${c.id}: ${c.zh} ${c.en}, ${c.role}. Wants: ${c.want}`).join('\n')}\nOTHER EPISODES\n${p.episodes.filter(x => x.n !== epN).map(x => `${x.n}: ` + x.scenes.map(s => s.lines.map(l => l.en).join(' / ')).join(' // ')).join('\n')}\nTHIS EPISODE\n${RI.allLines(p).filter(x => x.e === e).map(x => `${x.id} ${JSON.stringify(x.l)}`).join('\n')}\nPICTURES IN THIS EPISODE\n${e.scenes.map((s, i) => `${e.n}.${i + 1} ${s.place.en}, ${s.shots[0]?.stage.time}: ` + RI.timeline(p).filter(x => x.ep === e && x.id.startsWith(`${e.n}.${i + 1}`)).map(x => `${x.id} ` + (x.shot.stage.items.filter(q => q.c).map(q => `${q.c} ${q.pose} ${q.mood}`).join(', ') || 'nobody')).join('; ')).join('\n')}\nCLOTHES\n${p.characters.filter(c => c.look).map(c => `${c.id}: ${c.look.cloth}`).join(', ')}\n\nREQUEST FROM THE WRITER: ${ask}${scope}\n\n${LINE}\nChange as few lines as the request needs. If the request breaks a fact or rule, do the closest thing that does not, and say so. Return JSON {"reply":"one plain sentence on what you changed or why not","changes":[{"id":"line id","line":{complete line}}]}. Only change lines with existing IDs in this episode. Preserve all three languages. Use an empty changes array when no change is needed.\nWhen the request changes what we see, add any of these. The pictures are redrawn from them: "scenes":[{"id":"${epN}.1","time":"night|storm|dawn|day|dusk"}], "cast":[{"id":"cast id","cloth":"#rrggbb","trim":"#rrggbb"}] for how someone looks in the whole story, adding only what is asked for from ${Object.entries({ style: S.STYLES, wear: S.WEAR, ...S.LOOK }).map(([k, v]) => `"${k}":"${v.join('|')}"`).join(', ')} ("none" takes it off), "acting":[{"shot":"${epN}.1A","who":"cast id","pose":"${S.POSES.join('|')}","mood":"${S.MOODS.join('|')}"}]. If the hour or weather changes, also change any line that names the old one. Mark invented additions as fiction. Never attribute a new weather event to a source that describes a different event.`;
+    const options = {signal, modelTier:'default', task:'edits'};
+    const check = r => {
+      if (!r || ['scenes','cast','acting'].some(field => r[field] != null && !Array.isArray(r[field])))
+        invalid('Supply arrays for scene, cast and acting edits.');
+      if (scene && ((r?.scenes || []).some(c => c?.id !== sceneId) ||
+                    (r?.acting || []).some(c => !shots.has(c?.shot))))
+        invalid(`Only change scene ${sceneId} and its shots. No other scenes may change.`);
+      const out = apply(structuredClone(p), r, allowed.map(x=>x.id));
+      return {...out,drawn:redraw(out.project,r,epN,sceneId),reply:String(r.reply||'')};
+    };
+    // Retry an out-of-scope draft once. Never apply a partial response.
+    return scene ? generate(sample,prompt,options,check,()=>{}) : check(await sample.json(prompt,options));
   }
   RI.agent = { run, revise , audit, finish };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

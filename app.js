@@ -7,10 +7,10 @@ const LANG = { zh: '中文', en: 'English', pt: 'Português' }, MK = { a: 'Sourc
 const SHIP = [RI.sample, RI.geminiSample, ...RI.examples], shipped = id => SHIP.find(x => x.id === id);
 let mine = store.get('ri.lib') || []; { const old = store.get('ri.live.1'); if (old && old.id && !mine.some(x => x.id === old.id)) { mine.unshift(old); if (store.set('ri.lib', mine)) try { localStorage.removeItem('ri.live.1'); } catch {} } }
 const load0 = id => clone(mine.find(x => x.id === id) || (shipped(id) && (store.get('ri.ed.' + id) || shipped(id))) || RI.sample);
-let p = load0(store.get('ri.open')), ep = 1, lang = 'en', aspect = 'fill', market = p.market, undo = [], flash = {}, editing = null, cap = {}, abort = null;
+let sceneId = '', p = load0(store.get('ri.open') || RI.sample.id), ep = 1, lang = 'en', aspect = 'fill', market = p.market, undo = [], flash = {}, editing = null, cap = {}, abort = null;
 const FULL = 'This browser is out of space, so that was not kept. Save the project file under Files, or delete a story.';
 const isSample = () => p.id === RI.sample.id, save = () => { let ok; if (shipped(p.id)) ok = store.set('ri.ed.' + p.id, p); else { const i = mine.findIndex(x => x.id === p.id); if (i < 0) mine.unshift(clone(p)); else mine[i] = clone(p); ok = store.set('ri.lib', mine); } if (!ok) flash.msg = FULL; return ok; };
-const open = q => { p = q; ep = 1; undo = []; market = p.market; shot = 0; editing = null; lang = 'en'; store.set('ri.open', p.id); };
+const open = q => { p = q; ep = 1; sceneId = ''; undo = []; market = p.market; shot = 0; editing = null; lang = 'en'; store.set('ri.open', p.id); };
 const gen = (q = p) => RI.genres[q.genre] || RI.genres.drama, unit = () => gen().unit, many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, AI = () => (cap.sample && cap.sample.by) || 'Claude';
 const cast = (q = p) => Object.fromEntries(q.characters.filter(c => c.look).map(c => [c.id, c]));
 const L = (o, l = lang) => (o && (o[l] || o.en)) || '', cls = l => l === 'zh' ? 'zh' : '', mk = m => `<i class="mk ${m}" aria-hidden="true"></i>`;
@@ -195,7 +195,7 @@ $('#chnew').onclick = () => { const c = save5(1); if (!c) return; const b = brie
 $('#chput').onclick = () => {
   const q = load0($('#chstory').value), id = $('#chwho').value, old = q.characters.find(c => c.id === id); if (!old) return; const named = $('#chrename').checked; if (named && !M.en.trim()) { ctab = 'Person'; panel5(); $('#chmsg').textContent = 'Give them a name first.'; return; }
   open(q); push(); const was = { en: old.en, zh: old.zh }, who = p.characters.find(c => c.id === id); who.look = RI.stage.cleanLook(M.look); who.age = M.age; let hits = 0;
-  if (named && (M.en.trim() !== was.en || (M.zh || M.en).trim() !== was.zh)) { const en = M.en.trim(), zh = (M.zh || M.en).trim(), rx = new RegExp(`(^|[^\\p{L}])${was.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'gu'), fix = (t, l) => { if (typeof t !== 'string') return t; const n = l === 'zh' ? t.split(was.zh).join(zh) : t.replace(rx, (m, a) => a + en); if (n !== t) hits++; return n; }; who.en = en; who.zh = zh; if (M.role.trim()) who.role = M.role.trim(); if (M.want.trim()) who.want = M.want.trim(); for (const x of RI.allLines(p)) { for (const l of ['zh', 'en', 'pt']) x.l[l] = fix(x.l[l], l); if (x.l.note) x.l.note = fix(fix(x.l.note, 'en'), 'zh'); } for (const c of p.characters) if (c !== who) c.want = fix(c.want, 'en'); for (const o of [p.title, p.logline, p.spirit]) if (o) for (const l of ['zh', 'en', 'pt']) if (o[l]) o[l] = fix(o[l], l); p.rules = (p.rules || []).map(t => fix(t, 'en')); for (const e of p.episodes) { for (const l of ['zh', 'en', 'pt']) if (e.title[l]) e.title[l] = fix(e.title[l], l); for (const s of e.scenes) for (const h of s.shots) for (const k of ['alt', 'move', 'sound']) h[k] = fix(h[k], 'en'); } }
+  if (named && (M.en.trim() !== was.en || (M.zh || M.en).trim() !== was.zh)) { const en = M.en.trim(), zh = (M.zh || M.en).trim(), rx = new RegExp(`(^|[^\\p{L}])${was.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'gu'), fix = (t, l) => { if (typeof t !== 'string') return t; if (!(l === 'zh' ? was.zh : was.en)?.trim()) return t; const n = l === 'zh' ? t.split(was.zh).join(zh) : t.replace(rx, (m, a) => a + en); if (n !== t) hits++; return n; }; who.en = en; who.zh = zh; if (M.role.trim()) who.role = M.role.trim(); if (M.want.trim()) who.want = M.want.trim(); for (const x of RI.allLines(p)) { for (const l of ['zh', 'en', 'pt']) x.l[l] = fix(x.l[l], l); if (x.l.note) x.l.note = fix(fix(x.l.note, 'en'), 'zh'); } for (const c of p.characters) if (c !== who) c.want = fix(c.want, 'en'); for (const o of [p.title, p.logline, p.spirit]) if (o) for (const l of ['zh', 'en', 'pt']) if (o[l]) o[l] = fix(o[l], l); p.rules = (p.rules || []).map(t => fix(t, 'en')); for (const e of p.episodes) { for (const l of ['zh', 'en', 'pt']) if (e.title[l]) e.title[l] = fix(e.title[l], l); for (const s of e.scenes) for (const h of s.shots) for (const k of ['alt', 'move', 'sound']) h[k] = fix(h[k], 'en'); } }
   const n = RI.timeline(p).filter(x => x.shot.stage.items.some(i => i.c === id)).length; log('cast', `${was.en}’s look changed${named ? `, now called ${who.en}` : ''}`); save(); tell({ who: 'code', tool: 'guofeng_draw', state: 'ok', text: `Drew ${who.en} again in ${many(n, 'shot')}${hits ? ` and changed the name in ${many(hits, 'place')}` : ''}.` });
   flash.msg = `${who.en} has a new look in ${many(n, 'shot')}. Undo it on the Script page.`; checked(); if (location.hash === '#film') route(); else location.hash = 'film';
 };
@@ -259,16 +259,40 @@ function summary(ab) {
   $('#about2').innerHTML = `<details ${ab.length ? 'open' : ''}><summary>Summary and core idea</summary>${ab.map(i => `<p class="bug">${esc(i.msg)} ${esc(i.fix || '')}</p>`).join('')}${F.map(([k, n]) => `<label>${n}<textarea rows="2" data-sum="${k}" class="${cls(lang)}">${esc(L(p[k] || {}))}</textarea></label>`).join('')}</details>`;
 }
 $('#about2').onchange = e => { const k = e.target.dataset.sum, v = e.target.value.trim(); if (!k || !v || v === L(p[k] || {})) return; push(); const old = L(p[k] || {}); p[k] = { ...p[k], [lang]: v }; log(k === 'logline' ? 'summary' : 'core idea', `${LANG[lang]} rewritten from “${old}” to “${v}”`); save(); script(); checked(); };
+function selectScene(id, reveal) {
+  const picker = $('#scope');
+  if (sceneId !== id) revising?.abort();
+  picker.value = id;
+  sceneId = picker.value;
+  const buttons = $$('[data-scene]');
+  for (const button of buttons) {
+    const selected = button.dataset.scene === sceneId;
+    button.setAttribute('aria-pressed', String(selected));
+    button.textContent = (selected ? 'Selected ' : 'Select ') + button.dataset.scene;
+  }
+  const section = buttons.find(b => b.dataset.scene === sceneId)?.closest('.scene');
+  if (section) {
+    if (reveal) section.scrollIntoView({ block:'start' });
+    lookAt(section.querySelector('.ln'));
+  } else if (reveal) watch();
+}
+$('#scope').onchange = e => selectScene(e.target.value, true);
 function script() {
+  nowScene = '';
   const e = p.episodes.find(x => x.n === ep) || p.episodes[0]; ep = e.n; const r = RI.rights(p), iss = issues(), bad = Object.keys(iss).length;
   room(FIELD[(ep - 1) % 4]); projects(); $('#se').textContent = L(e.title); $('#se').className = cls(lang);
   $('#key').innerHTML = ['a', 'd', 'i'].map(m => `<span>${mk(m)}${r.count[m]} ${MK[m].toLowerCase()}</span>`).join('');
-  seg($('#eps'), Object.fromEntries(p.episodes.map(x => [x.n, `${unit()} ${x.n}`])), ep, k => { ep = +k; editing = null; script(); scrollTo(0, 0); }); $('#eps').hidden = p.episodes.length < 2;
+  seg($('#eps'), Object.fromEntries(p.episodes.map(x => [x.n, `${unit()} ${x.n}`])), ep, k => { ep = +k; sceneId = ''; editing = null; script(); scrollTo(0, 0); }); $('#eps').hidden = p.episodes.length < 2;
   const ab = RI.about(p), sum = ab.length ? (bad ? 'So does the summary.' : 'The summary needs attention.') : '';
   $('#status').textContent = flash.msg || (bad || sum ? [bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} attention.` : '', sum].filter(Boolean).join(' ') : 'Nothing flagged. Read the sources before you publish.'); $('#status').style.color = (bad || sum) && !flash.msg ? 'var(--proof)' : '';
   summary(ab);
-  $('#ask').placeholder = isSample() ? 'Change anything: make it a storm, give Cho a yellow coat' : 'Change anything: the words, the weather, the clothes'; $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
-  $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2>` + s.lines.map((l, li) => {
+  $('#scope').replaceChildren(new Option('All scenes', ''), ...e.scenes.map((s,i) => {
+    const id = `${ep}.${i+1}`;
+    return new Option(`${id} · ${L(s.place)}`, id);
+  }));
+  $('#ask').placeholder = innerWidth < 540 ? 'Ask for a change' : isSample() ? 'Make it stormy. Give Cho a yellow coat.' : 'Change the words, weather or clothes';
+  $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
+  $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><div class="sceneHead"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2><button class="scenePick" type="button" data-scene="${ep}.${si+1}"></button></div>` + s.lines.map((l, li) => {
     const id = `${e.n}.${si + 1}.${li + 1}`, b = iss[id], who = l.t === 'd' ? RI.nameOf(p, l.who, lang) : '', src = srcLinks(l.cite || []);
     const evidence = (l.cite||[]).map(key=>RI.packOf(p).facts[key]).filter(Boolean)
       .map(f=>'<p><b>'+esc(f.s)+'</b> · '+esc(f.en)+'</p>').join('');
@@ -276,11 +300,12 @@ function script() {
     const note = b ? b.map(x => `<p class="bug">${esc(RI.plain(x.msg))}${x.fix ? ` ${esc(RI.plain(x.fix))}` : ''}</p>`).join('') : `${l.note ? `<p>${esc(l.note)}</p>` : ''}${src ? `<p>${l.p === 'd' ? 'See' : 'From'} ${src}</p>` : ''}`;
     return `<div class="ln ${b ? 'bad' : ''}" id="l-${id}" data-s="${si}" data-l="${li}"><button class="mark" data-mark="${id}" title="${MK[l.p]}. Change mark" aria-label="${MK[l.p]}. Change mark">${mk(l.p)}</button><div class="body">${who ? `<span class="who ${cls(lang)}">${esc(who)}</span>` : ''}${editing === id ? `<label class="sr" for="edt">Edit line</label><textarea id="edt" class="${cls(lang)}">${esc(L(l))}</textarea><label class="spk">Speaker <select id="edw"><option value="">Nobody, this is action</option>${p.characters.map(c => `<option value="${esc(c.id)}" ${l.t === 'd' && l.who === c.id ? 'selected' : ''}>${esc(RI.nameOf(p, c.id, 'en'))}</option>`).join('')}</select></label><div style="display:flex;gap:18px;margin-top:8px"><button type="button" class="btn sm" data-save="${id}">Save</button><button class="txt" data-cancel>Cancel</button></div>` : `<p class="t ${cls(lang)} ${l.t === 'a' ? 'act' : ''}" ${lang !== 'en' ? `lang="${lang === 'zh' ? 'zh-HK' : 'pt'}"` : ''}>${esc(L(l))}</p>`}</div><div class="note">${note}${evidencePanel}</div>${editing === id ? '' : `<button class="txt ed" data-edit="${id}">Edit</button>`}</div>`;
   }).join('') + '</section>').join('');
-  flash = {}; watch();
+  flash = {}; selectScene(sceneId, false); watch();
 }
 // The picture beside the script follows the line you are reading
 function lookAt(row) {
-  if (!row) return; $$('.ln.now').forEach(x => x.classList.remove('now')); row.classList.add('now'); const s = p.episodes[ep - 1].scenes[+row.dataset.s], li = +row.dataset.l, i = Math.max(0, s.shots.findIndex(h => (h.lines || []).includes(li))), h = s.shots[i]; if (!h) return;
+  if (!row || (sceneId && sceneId !== `${ep}.${+row.dataset.s + 1}`)) return;
+  $$('.ln.now').forEach(x => x.classList.remove('now')); row.classList.add('now'); const s = p.episodes[ep - 1].scenes[+row.dataset.s], li = +row.dataset.l, i = Math.max(0, s.shots.findIndex(h => (h.lines || []).includes(li))), h = s.shots[i]; if (!h) return;
   const key = `${p.id}.${ep}.${row.dataset.s}.${i}.${shape()}`; $('#from').dataset.id = `${ep}.${+row.dataset.s + 1}${String.fromCharCode(65 + i)}`; $('#slug').textContent = `${s.place.en}, ${s.time.en.toLowerCase()}`; if (key === nowScene) return;
   nowScene = key; const box = $('#spic'), wide = innerWidth > 1080; wet(box, h.stage); lay(box, RI.stage.frame(h, cast(), { aspect: wide && box.clientHeight > box.clientWidth ? '9:16' : '16:9' }));
 }
@@ -291,7 +316,11 @@ const find = id => RI.allLines(p).find(x => x.id === id), push = () => { undo.pu
 const log = (line, what) => { p.edits = p.edits || []; const d = new Date(); you(`${/^\d/.test(line) ? 'Line ' + line : 'The ' + line}: ${what}`); p.edits.push({ at: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, line, what }); };
 $('#lines').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.edit) { editing = d.edit; script(); $('#edt').focus(); }
+  if (d.scene) {
+    selectScene(sceneId === d.scene ? '' : d.scene, true);
+    $('#ask').focus({preventScroll:true});
+  }
+  else if (d.edit) { editing = d.edit; script(); $('#edt').focus(); }
   else if ('cancel' in d) { editing = null; script(); }
   else if (d.save) { const v = $('#edt').value.trim(), w = $('#edw').value, was = find(d.save).l, text = v && v !== L(was), who = w !== (was.t === 'd' ? was.who : ''); if (text || who) { push(); const x = find(d.save); if (text) { log(d.save, `${LANG[lang]} rewritten from “${L(x.l)}” to “${v}”`); x.l[lang] = v; } if (who) { x.l.t = w ? 'd' : 'a'; if (w) { x.l.who = w; if (x.s && x.s.cast && !x.s.cast.includes(w)) x.s.cast.push(w); } else delete x.l.who; log(d.save, w ? `Speaker set to ${RI.nameOf(p, w, 'en')}` : 'Changed from speech to action'); } save(); editing = null; script(); checked(); } else { editing = null; script(); } }
   else if (d.mark) { const x = find(d.mark), n = { a: 'd', d: 'i', i: 'a' }[x.l.p]; push(); log(d.mark, `Mark changed from ${MK[x.l.p].toLowerCase()} to ${MK[n].toLowerCase()}`); x.l.p = n; save(); flash.msg = `Line ${d.mark} is now ${MK[n].toLowerCase()}.`; script(); checked(); const m = $(`[data-mark="${d.mark}"]`); m && m.focus({ preventScroll: true }); }
@@ -299,7 +328,7 @@ $('#lines').onclick = e => {
 $('#undo').onclick = () => { p = undo.pop(); save(); editing = null; script(); you('Undid the last change'); checked(); };
 // Four realistic mistakes: a unit slip from real press coverage, a contested count, a broken custom, an anachronism
 $('#plant').onclick = () => {
-  push(); ep = 3; editing = null; const q = p.episodes[2].scenes; Object.assign(q[1].lines[0], { en: 'A 67-foot dragon, planted with 72,000 sticks of incense, catches light one point at a time.', zh: '六十七呎長的火龍，插滿七萬二千枝香，一點一點亮起。', pt: 'Um dragão de 67 pés, cravado com 72.000 paus de incenso, acende-se ponto a ponto.', cite: ['length', 'incense'], p: 'a' });
+  push(); ep = 3; sceneId = ''; editing = null; const q = p.episodes[2].scenes; Object.assign(q[1].lines[0], { en: 'A 67-foot dragon, planted with 72,000 sticks of incense, catches light one point at a time.', zh: '六十七呎長的火龍，插滿七萬二千枝香，一點一點亮起。', pt: 'Um dragão de 67 pés, cravado com 72.000 paus de incenso, acende-se ponto a ponto.', cite: ['length', 'incense'], p: 'a' });
   Object.assign(q[1].lines[3], { zh: '阿草抬起火龍，咬着手電筒。', en: 'Cho carries the dragon, a flashlight between her teeth.', pt: 'Cho carrega o dragão, com uma lanterna elétrica entre os dentes.' }); script(); const n = Object.values(issues()).flat().length; you('Planted four mistakes in two lines'); checked();
   $('#status').textContent = `You planted 4 mistakes in 2 lines. The checks raised ${n} flags. Press Undo to put it back.`; $('#status').style.color = 'var(--proof)'; $('#l-3\\.2\\.1').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 };
@@ -312,7 +341,7 @@ function compareEdits(r,request,baseline) {
   const T0=RI.timeline(p), T1=RI.timeline(r.project), c0=cast(p), c1=cast(r.project), shot=(T,c,id)=>RI.stage.frame(T.find(x=>x.id===id).shot,c,{aspect:'16:9'});
   $('#compareTitle').textContent='Review '+many(r.changed.length+r.drawn.length,'change');
   $('#reply').textContent=r.reply;
-  $('#diff').innerHTML=r.drawn.slice(0,4).map(d=>'<article><small>'+esc(d.label)+'</small><div class="two"><figure><div class="fr pap">'+shot(T0,c0,d.shot)+'</div><figcaption>Before</figcaption></figure><figure><div class="fr pap">'+shot(T1,c1,d.shot)+'</div><figcaption>After</figcaption></figure></div></article>').join('')+r.changed.map(id=>{
+  $('#diff').innerHTML=r.drawn.map(d=>'<article><small>'+esc(d.label)+'</small><div class="two"><figure><div class="fr pap">'+shot(T0,c0,d.shot)+'</div><figcaption>Before</figcaption></figure><figure><div class="fr pap">'+shot(T1,c1,d.shot)+'</div><figcaption>After</figcaption></figure></div></article>').join('')+r.changed.map(id=>{
     const old=find(id).l, next=byId.get(id);
     const lines=l=>'<p class="old">'+esc(L(old,l))+'</p><p class="new">'+esc(L(next,l))+'</p>';
     return '<article><small>Line '+esc(id)+' · '+MK[old.p]+' → '+MK[next.p]+'</small>'+lines(lang)+
@@ -337,12 +366,12 @@ $('#askf').onsubmit=async e=>{
   const request=$('#ask').value.trim();
   if(!request)return $('#ask').focus();
   if(!cap.sample){$('#status').textContent=NOPE();return;}
-  const baseline=JSON.stringify(p), part=ep;
+  const baseline=JSON.stringify(p), part=ep, target=sceneId;
   const ctrl=revising=new AbortController(), told=tell({who:'ai',by:AI(),text:`Asked for a change: “${request}”`}), t1=performance.now();
   $('#askb').textContent='Cancel';$('#ask').readOnly=true;
   $('#status').textContent=AI()+' is drafting changes…';
   try {
-    const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal);
+    const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal, target);
     told({ms:performance.now()-t1,detail:[r.reply,...r.drawn.map(d=>d.label),...r.changed.map(id=>'Line '+id+' would change')]});
     if(ctrl.signal.aborted || view!=='script')return;
     if(JSON.stringify(p)!==baseline || part!==ep){$('#status').textContent='The script changed. Request a new revision.';return;}
@@ -649,7 +678,7 @@ function show(v) {
   view = v; if (v === 'system') room(ROOM.fox); else if (STORY.includes(v) && v !== 'script') room(ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; const st = STORY.includes(v); if (st) document.body.dataset.story = 1; else delete document.body.dataset.story; $('#tabs').hidden = !st; $('#tabt').textContent = p.title.en;
   $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('nav a', NAV[v]); mark('#tabs a', v);
 }
-function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'film') theatre(0); } }
+function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'film') theatre(0); } }
 addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 40), { passive: true });
 function all() { nowScene = ''; langs(); if (VIEWS[view]) VIEWS[view](); }
 addEventListener('hashchange', route);

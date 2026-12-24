@@ -58,6 +58,7 @@ def check(page):
     page.wait_for_selector("#theatre:visible")
     page.keyboard.press("Escape")
     page.click("#tabs a[href='#making']")
+    page.wait_for_selector("#mfeed:visible")
     assert page.locator("#mfeed").inner_text().count("Interrupted") == 1
 
     page.evaluate("""() => {
@@ -78,6 +79,76 @@ def check(page):
     print("Draft persistence, interrupted run, history and isolated replay passed.")
 
 
+def check_edits(page):
+    errors, prompts = [], []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(8000)
+    page.route("https://**/*", lambda r: r.abort())
+    page.goto(url)
+    page.locator("#ps button").first.click()
+    page.click("#bmore")
+    page.click('#tabs a[href="#script"]')
+    page.click('#eps [data-k="3"]')
+    page.click('[data-scene="3.2"]')
+    assert page.input_value("#scope") == "3.2"
+    for width in (390, 1280):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.wait_for_function("document.querySelector('#from').dataset.id.startsWith('3.2')")
+        assert page.locator("#ask").bounding_box()["width"] > 160
+        assert page.locator("#scope").bounding_box()["width"] > 100
+    data = {"reply": "Storm", "changes": [], "scenes": [{"id": "3.2", "time": "storm"}],
+            "cast": [{"id": "cho", "cloth": "#ffcc22"}]}
+
+    def answer(route):
+        prompts.append(json.dumps(route.request.post_data_json))
+        route.fulfill(json={"text": json.dumps(data)})
+
+    page.route("**/api/sample", answer)
+    page.fill("#ask", "Storm and a yellow coat")
+    page.click("#askb")
+    page.wait_for_selector("#compareTitle:visible")
+    assert "EDIT ONLY SCENE 3.2" in prompts[-1]
+    assert page.locator("#diff article").count() == 2
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") != "#ffcc22"
+    page.click("#applyChanges")
+    page.reload()
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") == "#ffcc22"
+    assert page.evaluate("RI.app.p.episodes[2].scenes.map(s=>s.shots[0].stage.time)") == [
+        "dusk", "storm", "night", "neon"]
+    page.click('#eps [data-k="3"]')
+    assert page.input_value("#scope") == ""
+    read = """() => RI.timeline(RI.app.p,3).flatMap(x=>x.shot.stage.items
+        .filter(i=>i.c).map(i=>({shot:x.id,who:i.c,mood:i.mood}))).slice(0,6)"""
+    before = page.evaluate(read)
+    acting = [dict(i, mood="joy" if i["mood"] != "joy" else "worry") for i in before]
+    data = {"reply": "Acting", "changes": [], "acting": acting}
+    page.fill("#ask", "Change six reactions")
+    page.click("#askb")
+    page.wait_for_selector("#compareTitle:visible")
+    assert page.locator("#diff article").count() == len(acting) == 6
+    page.click("#discard")
+    assert page.evaluate(read) == before
+    page.click("#askb")
+    page.click("#applyChanges")
+    assert page.evaluate(read) == acting
+    page.click("#undo")
+    assert page.evaluate(read) == before
+    page.click('nav a[href="#characters"]')
+    page.click('[data-tab="Person"]')
+    page.fill('[data-f="en"]', "Mei")
+    page.fill('[data-f="zh"]', "阿梅")
+    page.click("#chsave")
+    page.select_option("#chwho", "cho")
+    page.check("#chrename")
+    page.click("#chput")
+    page.wait_for_url("**/#film")
+    page.reload()
+    assert page.evaluate("RI.app.p.characters[0].en") == "Mei"
+    assert page.evaluate("RI.app.p.characters[0].zh") == "阿梅"
+    assert not errors, errors
+    print("Scene selection, all six previews, discard, apply, undo and character swap passed.")
+
+
 if __name__ == "__main__":
     env = dict(os.environ, HOST="127.0.0.1", PORT="0", APP_PASSWORD="",
                MODEL_PROVIDER="gemini", GEMINI_API_KEY="test-only",
@@ -89,6 +160,7 @@ if __name__ == "__main__":
             with sync_playwright() as runtime:
                 browser = runtime.chromium.launch(channel="chrome")
                 check(browser.new_page(reduced_motion="reduce"))
+                check_edits(browser.new_page(reduced_motion="reduce"))
                 browser.close()
         finally:
             server.terminate()

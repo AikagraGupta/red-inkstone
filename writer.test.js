@@ -162,12 +162,68 @@ test('a change can redraw the pictures, and keeps to what it may touch',async()=
 });
 test('a chosen character is asked for again if missing, and keeps its own look',async()=>{
   const me={id:'my1',en:'Bo',zh:'阿寶',age:9,role:'Kite maker, 9',want:'To see the sea',look:{style:'twinbuns',wear:'tunic',cloth:'#ffd42e',hat:'tiger',over:'cape',tall:1.1}}, seen=[]; let n=0;
-  const out=await agent.run(fake(async(q,o)=>{ if(o.task==='world'){seen.push(q);const w=world();if(n++)w.characters.push({id:'my1',en:'Wrong',zh:'錯',role:'Kite maker',look:{style:'plain',cloth:'#000000'}});return w;} if(o.task==='episode')return episode(); return {reply:'',changes:[]}; }),{...brief,cast:[me]},ui);
+  const out=await agent.run(fake(async(q,o)=>{ if(o.task==='world'){seen.push(q);const w=world();if(n++)w.characters.push({id:'my1',en:'Wrong',zh:'錯',role:'Kite maker',look:{style:'plain',cloth:'#000000'}});return w;}
+    if(o.task==='episode') {
+      assert.match(q, /Required in this part: show my1/);
+      const e=episode();
+      e.scenes[0].shots[0].stage.items.push({c:'my1',x:1000,y:850});
+      return e;
+    }
+    return {reply:'',changes:[]};
+  }),{...brief,cast:[me]},ui);
   assert.equal(seen.length,2); assert.match(seen[0],/THE WRITER’S OWN CHARACTERS/); assert.match(seen[1],/missing: my1 \(Bo\)/);
   const c=out.characters.find(x=>x.id==='my1'); assert.equal(c.en,'Bo'); assert.equal(c.look.hat,'tiger'); assert.equal(c.look.cloth,'#ffd42e'); assert.equal(c.look.tall,1.1);
+  assert.equal(c.role,me.role);
+  assert.ok(timeline(out).some(x=>x.shot.stage.items.some(i=>i.c===c.id)));
 });
 test('looks are cleaned, and every option draws',()=>{
   const S=globalThis.RI.stage, l=S.cleanLook({style:'<x>',hat:'tiger',specs:'laser',cloth:'red;',trim:'#ffffff',tall:9,evil:'"><script>'});
   assert.deepEqual(l,{style:'plain',wear:'tunic',hat:'tiger',trim:'#ffffff',tall:1.2});
   for(const [k,v] of Object.entries({style:S.STYLES,wear:S.WEAR,...S.LOOK})) for(const x of v) for(const pose of ['stand','sit']) assert.doesNotMatch(S.portrait({age:30,look:{[k]:x}},{pose}),/NaN|undefined/);
+});
+
+test('a selected speaker needs an on-screen appearance even after retry or resume',async()=>{
+  const me={id:'my1',en:'Bo',zh:'阿寶',age:9,role:'Guide',look:{style:'plain'}};
+  const w=world(); w.characters.push(me);
+  const empty=()=>{
+    const e=episode(), s=e.scenes[0];
+    s.lines[0].who=me.id;
+    Object.assign(s.lines[1],{p:'a',cite:['storm']});
+    // Item nine would disappear during normalization.
+    s.shots[0].stage.items=[...Array.from({length:8},()=>({p:'rain'})),{c:me.id}];
+    return e;
+  };
+  const progress={world:w,episodes:[empty()]}, calls=[];
+  const api=fake(async(q,o)=>{assert.equal(o.task,'episode'); calls.push(q);return empty();});
+  await assert.rejects(agent.run(api,{...brief,cast:[me]},ui,undefined,progress),/Missing on screen: my1/);
+  assert.equal(calls.length,2);
+  assert.match(calls[1],/Missing on screen: my1/);
+  assert.equal(progress.episodes.length,0);
+});
+test('a scene selection bounds text, weather and acting while looks stay global',async()=>{
+  const p=structuredClone(sample), original=structuredClone(p), calls=[];
+  const api=fake(async q=>{
+    calls.push(q);
+    return {reply:'Done',changes:[],scenes:[{id:calls.length===1?'3.1':'3.2',time:'storm'}],
+      cast:[{id:'cho',cloth:'#ffcc00',hair:'#663311'}]};
+  });
+  const out=await agent.revise(api,p,3,'Storm and a yellow coat',undefined,'3.2');
+  assert.equal(calls.length,2);
+  assert.match(calls[0],/EDIT ONLY SCENE 3\.2/);
+  assert.deepEqual(p,original);
+  assert.deepEqual(out.project.episodes[2].scenes[0],p.episodes[2].scenes[0]);
+  assert.ok(out.project.episodes[2].scenes[1].shots.every(h=>h.stage.time==='storm'));
+  assert.equal(out.project.characters[0].look.hair,'#663311');
+  for(const bad of [{acting:[{shot:'3.1B',who:'cho',mood:'joy'}]},
+                    {changes:[{id:'3.3.1',line:line()}]}]) {
+    await assert.rejects(agent.revise(fake(async()=>({changes:[],...bad})),p,3,'Edit',undefined,'3.2'),{code:'invalid_story'});
+  }
+  await assert.rejects(agent.revise(api,p,3,'Edit',undefined,'2.1'),{code:'invalid_story'});
+  assert.deepEqual(p,original);
+});
+test('modern scenes can change time and unknown hours cannot reach the renderer',async()=>{
+  const draw=time=>agent.revise(fake(async()=>({changes:[],scenes:[{id:'3.4',time}]})),sample,3,'Sunrise',undefined,'3.4');
+  const out=await draw('dawn');
+  assert.ok(out.project.episodes[2].scenes[3].shots.every(h=>h.stage.time==='dawn'));
+  assert.equal((await draw('constructor')).drawn.length,0);
 });
