@@ -150,3 +150,24 @@ test('the shared audit finds a planted mistake',()=>{
   const a=agent.audit(p,{log:e=>{const x={...e};log.push(x);return d=>Object.assign(x,d);}});
   assert.ok(a.lines.length); assert.equal(log.length,5); assert.equal(agent.audit(sample,{}).lines.length,0);
 });
+
+test('a change can redraw the pictures, and keeps to what it may touch',async()=>{
+  const {rights,...RI}=globalThis.RI, ask={reply:'Done.',changes:[],scenes:[{id:'3.2',time:'storm'},{id:'1.1',time:'day'},{id:'3.1',time:'<b>'}],cast:[{id:'cho',cloth:'#ffd42e'},{id:'hoi',cloth:'red'}],acting:[{shot:'3.3B',who:'hoi',mood:'joy',pose:'dance'}]};
+  const r=await agent.revise(fake(async()=>ask),structuredClone(sample),3,'Storm, yellow coat',undefined), q=r.project, T=RI.timeline(q);
+  assert.equal(r.drawn.length,3); assert.equal(r.changed.length,0);
+  assert.ok(T.filter(x=>x.id.startsWith('3.2')).every(x=>x.shot.stage.time==='storm'&&x.shot.stage.items.some(i=>i.p==='rain')));
+  assert.equal(T.find(x=>x.id==='1.1A').shot.stage.time,'storm'); assert.equal(q.characters[0].look.cloth,'#ffd42e'); assert.notEqual(q.characters[1].look.cloth,'red');
+  assert.equal(T.find(x=>x.id==='3.3B').shot.stage.items.find(i=>i.c==='hoi').mood,'joy');
+  assert.equal(agent.audit(q,{}).lines.length,0);
+});
+test('a chosen character is asked for again if missing, and keeps its own look',async()=>{
+  const me={id:'my1',en:'Bo',zh:'阿寶',age:9,role:'Kite maker, 9',want:'To see the sea',look:{style:'twinbuns',wear:'tunic',cloth:'#ffd42e',hat:'tiger',over:'cape',tall:1.1}}, seen=[]; let n=0;
+  const out=await agent.run(fake(async(q,o)=>{ if(o.task==='world'){seen.push(q);const w=world();if(n++)w.characters.push({id:'my1',en:'Wrong',zh:'錯',role:'Kite maker',look:{style:'plain',cloth:'#000000'}});return w;} if(o.task==='episode')return episode(); return {reply:'',changes:[]}; }),{...brief,cast:[me]},ui);
+  assert.equal(seen.length,2); assert.match(seen[0],/THE WRITER’S OWN CHARACTERS/); assert.match(seen[1],/missing: my1 \(Bo\)/);
+  const c=out.characters.find(x=>x.id==='my1'); assert.equal(c.en,'Bo'); assert.equal(c.look.hat,'tiger'); assert.equal(c.look.cloth,'#ffd42e'); assert.equal(c.look.tall,1.1);
+});
+test('looks are cleaned, and every option draws',()=>{
+  const S=globalThis.RI.stage, l=S.cleanLook({style:'<x>',hat:'tiger',specs:'laser',cloth:'red;',trim:'#ffffff',tall:9,evil:'"><script>'});
+  assert.deepEqual(l,{style:'plain',wear:'tunic',hat:'tiger',trim:'#ffffff',tall:1.2});
+  for(const [k,v] of Object.entries({style:S.STYLES,wear:S.WEAR,...S.LOOK})) for(const x of v) for(const pose of ['stand','sit']) assert.doesNotMatch(S.portrait({age:30,look:{[k]:x}},{pose}),/NaN|undefined/);
+});

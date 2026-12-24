@@ -28,7 +28,9 @@ Settings, all optional, go in `.env`: `GEMINI_MODEL`, `PORT`, `HOST`, `RUNS_PER_
 4. The run page shows every step as it happens: each request to the model, each tool, how long it took and what came back. When it’s done, press **Watch it now**.
 5. Each story has eight pages: **Watch**, **Script**, **Memory** (who has what, who knows what, scene by scene), **Facts**, **Countries**, **Who owns what**, **Files** and **Making of** (the full record of the run).
 6. **Try the tools** runs each of the eight tools by hand. Type a claim, break a plot, draw a shot.
-7. **What’s happening**, at the top right, lists everything done on the page. Every edit runs the checks again.
+7. In **Script**, ask for any change, such as “Make it a storm. Give Cho a yellow coat.” It can rewrite lines, change a scene’s hour or weather, change what someone wears in every shot, and change how they act. You see before and after pictures first, and nothing changes until you press **Apply changes**. This was tested with a simulated provider and with saved answers, not yet with live Gemini.
+8. **Characters** starts from anyone in any story, or from nobody. Change age, height, build, skin, 18 hairstyles, face paint, glasses, hats, clothes, patterns, layers, colours, pose and mood. **Swap them in** redraws every shot of a finished story, and can change the name in every line. **Write a new story with them** sends up to three to the writer, who must use them; their names and looks are put back exactly as you made them.
+9. **What’s happening**, at the top right, lists everything done on the page. Every edit runs the checks again.
 
 The server defaults to Gemini 3.1 Flash-Lite. It requests structured data for the world, episodes and revisions, then validates the proposed edits locally. A run carries on while you look at other pages, and a button brings you back to it. Use the status button to return to a failed run and resume using the completed outline and parts. Starting a new run replaces the previous retry point. Stopping, reloading or closing the page loses this temporary progress. A request already sent may still consume quota.
 
@@ -91,6 +93,8 @@ Every story you write is kept in the browser and shown on Home. **Tell it anothe
 The quick checks take milliseconds, so the page shows them one after another. The times printed are the real ones.
 
 ## How the pictures are made
+
+A character is one small object, `look`. `RI.stage.LOOK` lists every choice, and `cleanLook` drops anything not on the list.
 
 `core/print.js` is the ticket press: flat inks, one dark key line, five layouts, and two ink sets for the five built-in subjects and the blank ticket. `core/stage.js` draws every storyboard frame from the same inks. `art/` holds printed plates for the built-in stories. A story written live gets its tickets drawn on the spot.
 

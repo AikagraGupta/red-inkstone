@@ -120,22 +120,39 @@
   };
   function face(ch, mood) {
     const k = ch.ink || KEY, old = ch.age > 55, kid = ch.age < 14, ey = kid ? 3 : 0; let s = '';
-    s += C(2, 11, 7.5, '#f0442e', 'opacity=".42"') + C(24, 11, 5.6, '#f0442e', 'opacity=".42"');
+    if (ch.mark === 'opera') s += P(`M-4 ${-4 + ey}Q2 -17 15 ${-9 + ey}Q18 0 13 8Q5 12-1 7Z M19 ${-9 + ey}Q27 -14 31 ${-5 + ey}Q31 7 25 9Q19 7 18.500 1Z`, '#f0369a', 'stroke="none" opacity=".8"') + P('M16 -26Q20 -20 17 -14Q13 -20 16 -26Z', '#e8230f', 'stroke="none"');
+    else s += C(2, 11, 7.5, '#f0442e', `opacity="${ch.mark === 'blush' ? .75 : .42}"`) + C(24, 11, 5.6, '#f0442e', `opacity="${ch.mark === 'blush' ? .75 : .42}"`);
     const br = { calm: [0, 0], worry: [3, -4], joy: [-1, -1], shout: [-2, 2], shut: [0, 0], grim: [-3, 4] }[mood] || [0, 0];
     s += L(`M3 ${-8 + ey + br[0]}Q8 ${-12 + ey} 13 ${-9 + ey + br[1]}M20 ${-9 + ey + br[1]}Q24 ${-12 + ey} 27 ${-8 + ey + br[0]}`, old ? '#8d8792' : k, kid ? 2.1 : 2.6);
     if (mood === 'shut' || mood === 'joy') s += L(mood === 'joy' ? `M4 ${1 + ey}Q8.500 ${-4 + ey} 13 ${1 + ey}M20 ${1 + ey}Q23.500 ${-4 + ey} 27 ${1 + ey}` : `M4 ${-1 + ey}Q8.500 ${3 + ey} 13 ${-1 + ey}M20 ${-1 + ey}Q23.500 ${3 + ey} 27 ${-1 + ey}`, k, 2.2);
     else s += `<g stroke="none"><ellipse cx="9" cy="${ey}" rx="${kid ? 2.9 : 2.5}" ry="${kid ? 3.7 : 3}" fill="${k}"/><ellipse cx="23.500" cy="${ey}" rx="${kid ? 2.6 : 2.2}" ry="${kid ? 3.7 : 3}" fill="${k}"/>` + C(10.2, ey - 1.2, .9, '#fff') + C(24.4, ey - 1.2, .9, '#fff') + '</g>' + L(`M4.500 ${-3.200 + ey}Q9 ${-5.400 + ey} 13.500 ${-2.600 + ey}M20 ${-2.600 + ey}Q24 ${-5.400 + ey} 27.200 ${-3 + ey}`, k, 1.5);
     s += L('M18.500 5q2.600 3-.6 4', k, 1.7);
     s += mood === 'shout' ? P('M10 14Q16.500 11.500 22 14Q21 23 16 23T10 14Z', '#8e1c33') + P('M12 14.500Q16.500 13 20.500 14.500L20 16.500H12.500Z', '#fff', 'stroke="none"') : L({ joy: 'M10 14.500Q16 20.500 22 14', worry: 'M12.500 18Q16 15 20 17.500', grim: 'M12 16.500H20' }[mood] || 'M12 15.500Q16 18 20.500 15.200', '#b3283f', 2.3);
+    if (ch.mark === 'freckles') s += [[-1, 8], [3, 11], [7, 8], [4, 6], [22, 8], [25, 11], [27, 7]].map(([x, y]) => C(x, y, 1.2, '#a5522e', 'stroke="none"')).join('');
+    if (ch.mark === 'mole') s += C(23, 19, 1.9, k, 'stroke="none"');
+    if (ch.mark === 'scar') s += L('M-2 -4L6 12M-1 3l5 -2M2 8l5 -2', '#b3445a', 1.8);
     if (old) s += L('M-1 4l-4 2M-1 7l-4 3M28.500 3l2 1', '#c4775c', 1.1);
     return s;
   }
-  function headOf(ch, mood) {
+  const HATS = {
+    straw: () => P('M-54 -13Q-20 -36 5 -78Q32 -36 66 -13Q6 -31-54 -13Z', '#e9c45c') + L('M5 -76L-28 -22M5 -76L-6 -26M5 -76L18 -26M5 -76L40 -21', '#8a5a1b', 2),
+    skullcap: () => P('M-24 -13Q-22 -47 6 -48Q33 -47 34 -13Q6 -25-24 -13Z', '#241d3a') + L('M-23 -15Q6 -27 33 -15', '#e9c45c', 4) + C(6, -51, 6, '#e8230f'),
+    crown: () => P('M-19 -26L-25 -56L-7 -43L6 -68L19 -43L36 -56L31 -25Q6 -36-19 -26Z', '#ffd92e') + C(6, -42, 4.5, '#e8230f') + C(-13, -37, 3, '#1b8a4a') + C(25, -37, 3, '#1b8a4a'),
+    headband: ch => L('M-24 -13Q6 -28 33 -15', ch.trim || '#e8230f', 8) + L('M-24 -12q-13 5-20 18M-24 -11q-7 8-9 23', ch.trim || '#e8230f', 5),
+    flowers: () => [[-15, -31, '#f25aa8'], [2, -39, '#ffd92e'], [19, -34, '#e8230f']].map(([x, y, c]) => [0, 1, 2, 3, 4].map(i => C(x + Math.cos(i * 1.257) * 6, y + Math.sin(i * 1.257) * 6, 5, c)).join('') + C(x, y, 3.4, '#fff6e0')).join(''),
+    kerchief: ch => P('M-28 6Q-34 -40 6 -43Q36 -42 35 -11Q10 -25-14 -4Q-20 4-28 6Z', ch.trim || '#e8230f') + P('M-26 4l-22 6l8 10l16 -8z', ch.trim || '#e8230f') + [[-10, -26], [8, -33], [-19, -10], [24, -27]].map(([x, y]) => C(x, y, 2.6, '#fff6e0', 'stroke="none"')).join(''),
+    tiger: () => P('M-22 -36L-26 -58L-6 -48Z M18 -47L36 -57L34 -34Z', '#ff8a1c') + P('M-30 14Q-38 -46 6 -50Q42 -46 38 -8Q8 -26-15 -2L-18 16Z', '#ff8a1c') + L('M0 -45v14M7 -47v15M14 -45v13M-24 -22l10 4M-28 -8l11 3', KEY, 3.4) + C(-9, -33, 3.6, '#fff6e0') + C(24, -33, 3.6, '#fff6e0'),
+    beanie: ch => P('M-25 -9Q-27 -49 6 -50Q36 -49 34 -9Q6 -22-25 -9Z', ch.trim || '#1b8a4a') + LO('M-24 -10Q6 -24 34 -10', '#fff6e0', 8) + C(5, -53, 8, '#fff6e0')
+  };
+  const SPECS = { round: k => C(8.5, 1, 8.6, '#fff', 'fill-opacity=".28"') + C(24.5, 1, 7.6, '#fff', 'fill-opacity=".28"') + L('M-1 -1L-17 -4', k, 2), shades: k => P('M-1 -5H17L15 7Q8 11 1 6Z M18.500 -5H33L31 6Q25 10 20 6Z', '#191522') + L('M-1 -4L-17 -5M3 -2l5 6', '#191522', 2.6) };
+  // Anything worn on the head goes over whatever hair is underneath
+  function headOf(ch, mood) { const up = ch.style === 'monkey' ? -9 : ch.style === 'pig' ? -7 : 0; return baseHead(ch, mood) + (SPECS[ch.specs] ? SPECS[ch.specs](KEY) : '') + (HATS[ch.hat] ? G(`translate(0 ${up})`, HATS[ch.hat](ch)) : ''); }
+  function baseHead(ch, mood) {
     const sk = ch.skin || '#f6d3b3', hr = ch.hair || '#1c1626', st = ch.style; let back = '', top = '';
     const cap = 'M-24 6Q-34 -30-4 -36Q26 -40 32 -12Q24 -22 10 -22Q-6 -20-10 -6Q-11 4-15 12Q-22 14-24 6Z';
     if (st === 'braids') { back = LO('M-18 14Q-34 40-26 66M22 20Q30 42 24 62', hr, 11) + L('M-26 62l-2 12M24 58l1 12', '#e0263f', 7); top = P('M-25 8Q-34 -30-2 -36Q28 -39 32 -8Q27 -15 22 -16Q16 -13 10 -15Q-2 -14-9 -5Q-11 5-15 13Q-22 15-25 8Z', hr) + L('M2 -36Q6 -26 9 -16', '#4a3b58', 1.6); }
     else if (st === 'queue') { back = L('M-20 0Q-40 34-32 80T-36 134', hr, 8) + L('M-36 132l-2 16', '#a51f3a', 4); top = P('M-24 8Q-34 -26-8 -34Q-4 -20-9 -6Q-11 5-15 12Q-22 14-24 8Z', hr) + P('M-8 -34Q24 -42 31 -14Q18 -24-9 -10Z', '#d9b79a', 'opacity=".55"'); }
-    else if (st === 'elder') { back = LO('M-20 2Q-36 30-30 70', '#d8d2dd', 7); top = P('M-24 8Q-33 -24-9 -33Q-5 -20-9 -6Q-11 5-15 12Q-22 14-24 8Z', '#e4dfe8') + P('M-8 -33Q24 -41 31 -14Q18 -24-9 -10Z', '#e2bea1', 'opacity=".6"'); }
+    else if (st === 'elder') { back = LO('M-20 2Q-36 30-30 70', ch.hair || '#d8d2dd', 7); top = P('M-24 8Q-33 -24-9 -33Q-5 -20-9 -6Q-11 5-15 12Q-22 14-24 8Z', ch.hair || '#e4dfe8') + P('M-8 -33Q24 -41 31 -14Q18 -24-9 -10Z', '#e2bea1', 'opacity=".6"'); }
     else if (st === 'scholar') { top = P(cap, hr) + P('M-29 -12L-27 -62Q4 -70 34 -58L36 -14Q4 -26-29 -12Z', '#191522') + P('M-18 -16L-16 -50Q6 -56 26 -48L28 -18Q6 -26-18 -16Z', '#352d48') + L('M-26 -8q-16 14-20 38', '#191522', 6); }
     else if (st === 'lady') { back = P('M-20 -20Q-44 20-34 96Q-16 104-8 84Q-14 40-12 0Z', hr); top = P(cap, hr) + `<ellipse cx="-4" cy="-44" rx="19" ry="15" fill="${hr}"/><ellipse cx="-22" cy="-34" rx="12" ry="11" fill="${hr}"/>` + C(12, -42, 4.6, '#fff') + C(18, -36, 3.4, '#ffd36b') + L('M-26 -46L-44 -56M-44 -54v18', '#e9c45c', 3) + C(-44, -34, 3, '#e0263f'); }
     else if (st === 'monkey') { // our own Monkey King: a peach-shaped face in russet fur, and the gold band that has taken root
@@ -146,8 +163,15 @@
     else if (st === 'monk') top = L('M-6 -30h.1M4 -32h.1M14 -30h.1', '#b98d6d', 3.4);
     else if (st === 'youth') top = P(cap, hr) + P('M-10 -40Q0 -58 14 -42L10 -34H-6Z', hr) + L('M-14 -36Q2 -44 18 -37', ch.trim || '#5a7fc4', 5);
     else if (st === 'bob') { back = P('M-27 -10Q-36 30-22 40L-6 30Z M26 0Q36 24 26 36L18 26Z', hr); top = P('M-27 12Q-38 -32-2 -38Q32 -42 34 -2Q30 -14 14 -15Q-4 -14-10 -5L-14 14Q-22 18-27 12Z', hr); }
+    else if (st === 'topknot') { top = P(cap, hr) + P('M-4 -34Q-12 -58 6 -60Q24 -58 16 -34Z', hr) + LO('M-3 -36Q6 -41 15 -36', ch.trim || '#e9c45c', 5); }
+    else if (st === 'twinbuns') { back = C(-19, -33, 14, hr) + C(33, -33, 13, hr); top = P(cap, hr) + L('M-26 -24q7 8 14 0M26 -24q6 7 12 0', ch.trim || '#e8230f', 5) + L('M-24 -22l-5 18M36 -22l4 18', ch.trim || '#e8230f', 3); }
+    else if (st === 'ponytail') { back = LO('M-14 -26Q-50 -34-46 14Q-44 38-56 54', hr, 15) + L('M-20 -30l-8 10', ch.trim || '#e8230f', 7); top = P(cap, hr); }
+    else if (st === 'loose') { back = P('M-24 -16Q-46 30-38 92Q-4 104 4 60L30 24Q48 62 34 94Q20 98 16 60Z', hr) + P('M-24 -16Q-40 30-36 86L-10 80L-8 0Z', hr); top = P('M-26 12Q-36 -34 4 -38Q34 -40 35 2Q30 -14 12 -20Q-4 -14-11 -2L-14 14Z', hr); }
+    else if (st === 'crop') top = P('M-23 2Q-32 -30-6 -37L-2 -46L6 -38L15 -47L18 -38Q32 -34 32 -14Q20 -24 6 -22Q-8 -18-12 -4L-15 8Z', hr);
+    else if (st === 'curls') { back = [[-22, 8], [-26, -8], [34, -4]].map(([x, y]) => C(x, y, 11, hr)).join(''); top = [[-18, -22], [-6, -34], [9, -38], [23, -32], [31, -20], [2, -24], [16, -24]].map(([x, y]) => C(x, y, 12, hr)).join('') + `<g stroke="none">${C(6, -28, 14, hr)}</g>`; }
+    else if (st === 'bald') top = L('M2 -28q8 -3 14 1', '#fff', 3, 'opacity=".5"');
     else top = P(cap, hr);
-    let beard = ''; if (ch.beard) beard = P(ch.beard === 'long' ? 'M4 20Q16 13 29 19Q33 48 17 76Q2 50 4 20Z' : 'M7 20Q16 16 27 19Q26 34 17 40Q8 34 7 20Z', ch.age > 55 ? '#e8e4ec' : hr) + L('M8 14.500Q13 12 16 14Q20 12 26 14.500', ch.age > 55 ? '#e8e4ec' : hr, 3.4);
+    let beard = ''; if (ch.beard === 'tache') beard = L('M4 17Q10 10 16 13Q22 10 29 16', ch.hair || (ch.age > 55 ? '#e8e4ec' : hr), 4.4); else if (ch.beard) beard = P(ch.beard === 'long' ? 'M4 20Q16 13 29 19Q33 48 17 76Q2 50 4 20Z' : 'M7 20Q16 16 27 19Q26 34 17 40Q8 34 7 20Z', ch.hair || (ch.age > 55 ? '#e8e4ec' : hr)) + L('M8 14.500Q13 12 16 14Q20 12 26 14.500', ch.hair || (ch.age > 55 ? '#e8e4ec' : hr), 3.4);
     return back + P('M-17 -12Q-15 -32 8 -33Q30 -32 31.500 -8Q32 12 26 21Q20 30.500 13 30Q0 28-8 17Q-17 8-17 -12Z', sk) + P('M-17 -10Q-24 -12-23 -2Q-21 7-12 7Z', sk) + L('M-19 -4q3 2 3 6', KEY, 1.6) + (ch.beard ? '' : '') + face(ch, mood) + beard + top;
   }
   const HELD = {
@@ -158,7 +182,24 @@
     grass: () => G('rotate(14)', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => LO(`M0 26Q${-26 + i * 6} -30 ${-46 + i * 11} -${76 + (i % 3) * 14}`, ['#8fb52a', '#d3e34a', '#0f7a57'][i % 3], 6)).join('') + LO('M-9 4H9', '#ffd92e', 9)),
     umbrella: () => LO('M0 24V-170', '#f2a33a', 6) + P('M-128 -128Q-100 -204 0 -212Q100 -204 128 -128Q64 -146 0 -144Q-64 -146-128 -128Z', '#e8230f') + L('M0 -212Q-52 -190-64 -138M0 -212V-144M0 -212Q52 -190 64 -138M0 -212Q-90 -190-98 -134M0 -212Q90 -190 98 -134M0 -212Q-20 -180-32 -142M0 -212Q20 -180 32 -142', KEY, 2.4), bowl: () => P('M-20 -8H20Q16 12 0 12T-20 -8Z', '#e9eef6'), sticks: () => LO('M0 0L34 -34', '#e6c083', 7) + C(35, -35, 6, '#e0263f'), scroll: () => R(-8, -46, 46, 54, '#fbf3dc') + L('M-10 -46H40M-10 8H40', '#8a5a2b', 7) + L('M4 -34v30M14 -34v22M24 -34v28', '#3a2f3a', 2.5), pomelo: () => L('M0 40V-70', '#c89b52', 6) + C(0, -90, 58, '#ff9a3c', 'opacity=".2"') + C(0, -90, 24, '#c8b13a') + Array.from({ length: 22 }, (_, i) => { const a = i * .2856; return L(`M${f(Math.cos(a) * 24)} ${f(-90 + Math.sin(a) * 24)}L${f(Math.cos(a) * 42)} ${f(-90 + Math.sin(a) * 42)}`, '#b8591f', 2) + C(Math.cos(a) * 43, -90 + Math.sin(a) * 43, 3.2, '#ffb84a'); }).join('')
   };
+  const PRINTS = {
+    dots: (x, y, c) => C(x, y, 4.4, c, 'stroke="none"'), checks: (x, y, c) => R(x - 5, y - 5, 10, 10, c, 'stroke="none" transform="rotate(45 ' + x + ' ' + y + ')"'),
+    stripes: (x, y, c) => L(`M${x - 9} ${y}H${x + 9}M${x - 9} ${y + 8}H${x + 9}`, c, 3.4), waves: (x, y, c) => L(`M${x - 11} ${y}q5 -8 11 0t11 0`, c, 3),
+    flowers: (x, y, c) => `<g stroke="none">${[0, 1, 2, 3, 4].map(i => C(x + Math.cos(i * 1.257) * 4.6, y + Math.sin(i * 1.257) * 4.6, 3.7, c)).join('')}${C(x, y, 2.6, '#fff6e0')}</g>`,
+    clouds: (x, y, c) => L(`M${x - 10} ${y + 3}q-3 -9 5 -8q2 -8 9 -3q9 -1 6 8q-5 5-9 1`, c, 2.8), stars: (x, y, c) => P(`M${x} ${y - 7}l2 5l5 .4l-4 3.400l1.400 5l-4.400 -2.800l-4.400 2.800l1.400 -5l-4 -3.400l5 -.4z`, c, 'stroke="none"')
+  };
+  const OVERS = {
+    vest: (c, b) => P(`M-29 -230Q-22 -236-16 -234L-6 -178L-4 ${b}Q-24 ${b + 4}-42 ${b - 4}L-36 -168Z M22 -232L31 -228L40 -168L43 ${b - 4}Q30 ${b + 4} 20 ${b}L16 -178Z`, c), apron: (c, b, t) => P(`M-16 -204H24L30 -150Q38 -110 40 ${b + 26}Q4 ${b + 38}-34 ${b + 26}Q-30 -110-24 -150Z`, c) + L('M-15 -204L-8 -234M23 -204L16 -234M-26 -148H32', t, 5) + L(`M-10 -134h28v22h-28z`, KEY, 2.2),
+    cape: (c, b, t) => LO('M-28 -230Q4 -214 32 -228', c, 12) + C(6, -219, 6, t), sash: (c) => LO('M-28 -224L38 -128', c, 13) + LO('M-36 -132Q2 -122 40 -134', c, 11) + LO('M30 -130q8 22 0 46M36 -130q14 20 10 40', c, 7),
+    armour: (c, b, t) => P('M-26 -226Q4 -238 30 -224L38 -140Q4 -128-38 -140Z', c) + L('M-30 -204Q4 -194 34 -204M-33 -182Q4 -172 36 -182M-35 -160Q4 -150 37 -160M-16 -230V-136M4 -234V-134M22 -230V-137', t, 3) + C(4, -192, 11, t) + LO('M-38 -138Q2 -126 40 -139', '#5a2a10', 9)
+  };
+  const EXTRAS = {
+    scarf: c => LO('M-22 -234Q4 -220 30 -232', c, 14) + LO('M-14 -226Q-26 -200-20 -170', c, 11), beads: () => [[-17, -224], [-13, -212], [-5, -202], [6, -198], [17, -203], [24, -214], [27, -226]].map(([x, y]) => C(x, y, 5, '#8f3b1c')).join('') + C(6, -188, 6, '#e8230f'),
+    bag: c => L('M24 -228L-34 -128', '#5a2a10', 5) + P('M-56 -134h36q6 24-2 38h-32q-8 -14-2 -38z', c) + L('M-56 -120h38', KEY, 2.4), basket: () => L('M-24 -226Q-40 -190-34 -150', '#5a2a10', 5) + P('M-74 -212H-34L-40 -146H-68Z', '#c8913a') + L('M-72 -196H-36M-71 -180H-38M-69 -164H-39M-62 -212L-60 -146M-48 -212L-49 -146', KEY, 1.8) + L('M-66 -212q-6 -20-14 -24M-56 -212q0 -24-6 -32M-46 -212q6 -20 2 -32', '#1b8a4a', 6), pendant: () => L('M-14 -232Q4 -186 24 -230', '#e9c45c', 3) + C(5, -196, 9, '#1a9c78') + C(5, -196, 3, KEY, 'stroke="none"'), bow: c => P('M4 -226L-16 -238V-212Z M4 -226L25 -238V-212Z', c) + C(4, -226, 5, c)
+  };
+  const between = (v, a, b, d) => Number.isFinite(+v) && v !== null && v !== '' && v !== undefined ? Math.max(a, Math.min(b, +v)) : d;
   function puppet(ch, o = {}) {
+    const tall = between(ch.tall, .8, 1.2, 1), wide = between(ch.wide, .8, 1.3, 1);
     const ps = POSES[o.pose] || POSES.stand, k = ch.age < 14 ? .74 : ch.age < 18 ? .9 : 1, cl = ch.cloth || '#2f5d8c', cd = ch.cloth2 || '#1f3f66', tr = ch.trim || '#e9c45c', sk = ch.skin || ({ monkey: '#d9661f', pig: '#f2a7a0' }[ch.style]) || '#f6d3b3', robe = ch.wear === 'robe', dress = ch.wear === 'dress', dr = ps.drop || 0;
     const sh = [2, -222], sleeve = robe || dress ? 38 : 25; let s = '';
     const arm = (a, b, back) => { const [ex, ey, hx, hy] = limb(sh[0] + (back ? 12 : -8), sh[1] + 8, a, 50, b, 46), c = back ? cd : cl; let w = LO(`M${f(sh[0] + (back ? 12 : -8))} ${f(sh[1] + 8)}L${f(ex)} ${f(ey)}`, c, 25); if (robe || dress) { const dx = hx - ex, dy = hy - ey, q = Math.hypot(dx, dy), nx = -dy / q, ny = dx / q; w = P(`M${f(ex + nx * 11)} ${f(ey + ny * 11)}L${f(hx + nx * 13)} ${f(hy + ny * 13)}L${f(hx - dx * .1)} ${f(hy + 52)}Q${f(ex)} ${f(ey + 46)} ${f(ex - nx * 11)} ${f(ey - ny * 11)}Z`, c) + LO(`M${f(sh[0] + (back ? 12 : -8))} ${f(sh[1] + 8)}L${f(ex)} ${f(ey)}`, c, 25) + L(`M${f(ex)} ${f(ey)}L${f(ex + dx * .3)} ${f(ey + dy * .3)}`, c, 20) + L(`M${f(hx + nx * 13)} ${f(hy + ny * 13)}L${f(hx - dx * .1)} ${f(hy + 52)}`, tr, 5); } else w = LO(`M${f(ex + (hx - ex) * .5)} ${f(ey + (hy - ey) * .5)}L${f(hx)} ${f(hy)}`, sk, 13) + LO(`M${f(sh[0] + (back ? 12 : -8))} ${f(sh[1] + 8)}L${f(ex)} ${f(ey)}L${f(ex + (hx - ex) * .62)} ${f(ey + (hy - ey) * .62)}`, c, sleeve); return [w, hx, hy]; };
@@ -176,12 +217,14 @@
     if (robe) body = P(`M-26 -232Q4 -244 30 -230L38 -150Q50 -70 ${dr ? 66 : 54} ${-8 - dr}Q0 ${4 - dr}-56 ${-8 - dr}Q-44 -90-34 -150Z`, cl) + P(`M8 -236L-2 -150L-6 ${-4 - dr}L-56 ${-8 - dr}Q-44 -90-34 -150L-26 -232Z`, cd, 'opacity=".45"') + L(`M-6 -238L14 -206L0 -150V${-6 - dr}`, tr, 6) + L(`M-26 -120Q-34 -60-34 ${-16 - dr}M22 -120Q32 -60 34 ${-16 - dr}M-12 -196Q-14 -176-12 -158`, KEY, 2.2) + LO('M-35 -146Q2 -136 38 -148', tr, 11);
     else if (dress) body = P(`M-32 -148Q-60 -60-74 ${-6 - dr}Q0 ${8 - dr} 76 ${-6 - dr}Q56 -70 34 -150Z`, cl) + P(`M-12 -146Q-30 -60-34 ${-1 - dr}L-74 ${-6 - dr}Q-60 -60-32 -148Z M14 -146Q28 -60 34 ${-1 - dr}L10 ${1 - dr}Q8 -70 4 -146Z`, cd, 'opacity=".4"') + P('M-24 -230Q4 -242 28 -228L34 -146H-32Z', ch.top || cl) + L('M-8 -236L14 -206L2 -158M20 -234L12 -208', tr, 6) + L(`M-22 -130Q-38 -60-48 ${-14 - dr}M0 -130V${-10 - dr}M20 -130Q36 -60 50 ${-14 - dr}`, KEY, 2.2) + LO('M-33 -150Q2 -140 35 -152', '#e8230f', 13) + L('M-6 -146Q-12 -100 -4 -60M4 -146Q8 -96 16 -70', '#c8203f', 5);
     else body = P('M-27 -230Q4 -244 30 -228L38 -168L42 -106Q4 -96-40 -106L-34 -168Z', cl) + P('M-27 -230L-16 -234Q-22 -160-18 -100L-40 -106L-34 -168Z', cd, 'opacity=".5"') + L('M2 -238Q8 -218 26 -206L34 -166L38 -112', tr, 4) + [[14, -211], [29, -190], [34, -160]].map(([x, y]) => C(x, y, 3.4, tr)).join('') + L('M-38 -108Q4 -98 41 -108', KEY, 2.4, 'opacity=".0"') + L('M-22 -176Q-26 -140-24 -112M-8 -140V-108M20 -146Q24 -126 24 -110', KEY, 2.2) + (ch.patch ? R(-20, -150, 22, 20, ch.patch, 'opacity=".9"') : '');
+    if (PRINTS[ch.print]) { const pts = robe ? [[-20, -205], [18, -186], [-22, -168], [20, -118], [-22, -112], [26, -76], [-6, -88], [-32, -62], [30, -36], [-8, -40], [8, -130]] : dress ? [[-14, -212], [22, -178], [-16, -172], [-18, -118], [18, -112], [-36, -72], [0, -84], [36, -70], [-52, -30], [-16, -38], [22, -34], [56, -28]] : [[-20, -212], [2, -192], [-20, -184], [16, -174], [-6, -164], [-26, -136], [8, -136], [28, -128], [-10, -116]]; body += pts.map(([x, y], i) => y > -dr * 1.6 - 8 ? '' : PRINTS[ch.print](x, y, ch.motif || tr, i)).join(''); }
+    let cape = ''; if (OVERS[ch.over]) { if (ch.over === 'cape') { cape = P(`M-24 -232Q-66 -140-78 ${-26 - dr}Q-30 ${-10 - dr} 4 ${-26 - dr}L24 -226Z`, ch.layer || '#e8230f'); } body += OVERS[ch.over](ch.layer || '#e8230f', robe || dress ? -52 : -112, tr); }
     if (ch.strap) body += L('M-24 -226L30 -120', ch.strap, 8);
-    s = G(ps.lean ? `rotate(${ps.lean} 0 -120)` : '', ab + hand(bx, by) + LO('M4 -240V-222', sk, 17) + body + G('translate(-2 -262)', headOf(ch, o.mood || 'calm')) + (['stick', 'staff', 'umbrella', 'torch', 'pomelo'].includes(o.hold) ? held + af : af + held) + hand(hx, hy));
+    s = G(ps.lean ? `rotate(${ps.lean} 0 -120)` : '', cape + ab + hand(bx, by) + LO('M4 -240V-222', sk, 17) + body + (EXTRAS[ch.extra] ? EXTRAS[ch.extra](ch.layer || '#e8230f') : '') + G(`translate(-2 -246) scale(${f(100 / wide ** .75) / 100} ${f(100 / tall ** .75) / 100}) translate(0 -16)`, headOf(ch, o.mood || 'calm')) + (['stick', 'staff', 'umbrella', 'torch', 'pomelo'].includes(o.hold) ? held + af : af + held) + hand(hx, hy));
     s = legs + s; if (dr) s = G(`translate(0 ${dr})`, s);
     if (ps.lie) s = G('translate(130 -30) rotate(-90)', s);
     const fl = o.flip ? -1 : 1, z = (o.s || 1) * k;
-    return G(`translate(${o.x || 0} ${o.y || 0}) scale(${f(z * fl * 100) / 100} ${f(z * 100) / 100})`, (ps.lie ? '' : `<ellipse cx="4" cy="0" rx="${robe || dress ? 70 : 52}" ry="8" fill="${KEY}" stroke="none"/>`) + s);
+    return G(`translate(${o.x || 0} ${o.y || 0}) scale(${f(z * fl * wide * 100) / 100} ${f(z * tall * 100) / 100})`, (ps.lie ? '' : `<ellipse cx="4" cy="0" rx="${robe || dress ? 70 : 52}" ry="8" fill="${KEY}" stroke="none"/>`) + s);
   }
 
   /* ---------- props ---------- */
@@ -242,6 +285,13 @@
     const vb = camera(shot, o.aspect || '16:9');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${String(shot.alt || '').replace(/[&<>"]/g, '')}">${world(shot.stage, cast)}</svg>`;
   }
+  // Every choice a character can have. The character maker, the importer and the change requests all read this list.
+  const LOOK = { beard: ['short', 'long', 'tache'], hat: Object.keys(HATS), specs: Object.keys(SPECS), mark: ['blush', 'freckles', 'mole', 'scar', 'opera'], print: Object.keys(PRINTS), over: Object.keys(OVERS), extra: Object.keys(EXTRAS) }, INKS = ['skin', 'hair', 'cloth', 'cloth2', 'trim', 'pant', 'shoe', 'top', 'motif', 'layer', 'patch', 'strap'];
+  function cleanLook(l = {}) {
+    const o = { style: RI.stage.STYLES.includes(l.style) ? l.style : 'plain', wear: RI.stage.WEAR.includes(l.wear) ? l.wear : 'tunic' };
+    for (const k in LOOK) if (LOOK[k].includes(l[k])) o[k] = l[k]; for (const k of INKS) if (/^#[0-9a-f]{6}$/i.test(l[k] || '')) o[k] = l[k];
+    if (l.tall !== undefined) o.tall = between(l.tall, .8, 1.2, 1); if (l.wide !== undefined) o.wide = between(l.wide, .8, 1.3, 1); return o;
+  }
   const portrait = (ch, o = {}) => { KEY = '#241030'; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${o.box || '-150 -330 300 350'}" role="img" aria-label=""><g stroke="#241030" stroke-width="3.4" stroke-linejoin="round">${puppet({ ...ch.look, age: ch.age }, { pose: o.pose || 'stand', mood: o.mood, hold: o.hold })}</g></svg>`; };
-  RI.stage = { frame, portrait, puppet, dragon, world, camera, HOURS, SETS: Object.keys(SETS), PROPS: Object.keys(PROPS), POSES: Object.keys(POSES), HELD: Object.keys(HELD), MOODS: ['calm', 'worry', 'joy', 'shout', 'shut', 'grim'], WEAR: ['tunic', 'robe', 'dress'], STYLES: ['braids', 'queue', 'elder', 'scholar', 'lady', 'monk', 'youth', 'bob', 'plain', 'monkey', 'pig'], SIZES: Object.keys(WIDTH), sky, parts: { junk, ridge, water, house, P, L, C } };
+  RI.stage = { frame, portrait, puppet, dragon, world, camera, HOURS, SETS: Object.keys(SETS), PROPS: Object.keys(PROPS), POSES: Object.keys(POSES), HELD: Object.keys(HELD), MOODS: ['calm', 'worry', 'joy', 'shout', 'shut', 'grim'], WEAR: ['tunic', 'robe', 'dress'], STYLES: ['braids', 'queue', 'elder', 'scholar', 'lady', 'monk', 'youth', 'bob', 'plain', 'monkey', 'pig', 'topknot', 'twinbuns', 'ponytail', 'loose', 'crop', 'curls', 'bald'], LOOK, cleanLook, SIZES: Object.keys(WIDTH), sky, parts: { junk, ridge, water, house, P, L, C } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

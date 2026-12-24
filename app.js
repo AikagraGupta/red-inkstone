@@ -100,7 +100,7 @@ const ROWS = {
   watch: () => rowOf('watch', 'Ready to watch', SHIP.map(safe).join('')),
   legends: () => rowOf('legends', 'Start from a legend', Object.keys(SHORT).map((id, i) => `<button type="button" class="num" data-pack="${id}" aria-label="Make a story from ${esc(SHORT[id][1])}"><i aria-hidden="true">${i + 1}</i><span class="tk">${baked(id, '')}</span></button>`).join('')),
   argue: () => rowOf('argue', 'Nobody agrees about these', ARGUE.map(([pk, f, t, a], i) => { const c = [['#f3dd6b', '#2a0d1c'], ['#0f5d63', '#fff'], ['#f7a8c9', '#3b1030'], ['#1b35b5', '#fff'], ['#ff7a1c', '#2a0d1c'], ['#4a0a35', '#ffe14a'], ['#fff0d2', '#2a0d1c']][i % 7]; return `<button type="button" class="arg pap" style="background:${c[0]};color:${c[1]}" data-pack="${pk}" data-angle="${esc(a)}"><small>${esc(SHORT[pk][1])}</small><p>${esc(t)}</p><span style="font-size:.9375rem;line-height:1.35">${esc(RI.packs[pk].facts[f].en.split(/(?<=[.?!]) /).slice(-1)[0])}</span><u>Make a story from it</u></button>`; }).join(''), 'The sources really do disagree here, which makes for a good story.'),
-  how: () => rowOf('how', 'See how it works', [['replay', '3.2A', 'Watch a full run', 'Half a minute, start to finish'], ['tools', '2.3C', 'Try all eight tools', 'Check a claim, draw a shot, break a plot'], ['memory', '1.2A', 'What a story remembers', 'Who has what and who knows what'], ['making', '3.2B', 'How one was made', 'Every step, with timings'], ['system', '2.1B', 'What the circles mean', 'Sourced, argued over or made up'], ['file', '3.4A', 'Open a story file', 'One you saved earlier']].map(([g, s, t, d]) => tile(picture(s), t, d, `data-go="${g}"`)).join(''))
+  how: () => rowOf('how', 'See how it works', [['characters', '1.2B', 'Make a character', 'Hats, hair, capes, face paint and more'], ['replay', '3.2A', 'Watch a full run', 'Half a minute, start to finish'], ['tools', '2.3C', 'Try all eight tools', 'Check a claim, draw a shot, break a plot'], ['memory', '1.2A', 'What a story remembers', 'Who has what and who knows what'], ['making', '3.2B', 'How one was made', 'Every step, with timings'], ['system', '2.1B', 'What the circles mean', 'Sourced, argued over or made up'], ['file', '3.4A', 'Open a story file', 'One you saved earlier']].map(([g, s, t, d]) => tile(picture(s), t, d, `data-go="${g}"`)).join(''))
 };
 // Four people this is for. Choosing one sets the defaults and puts the most useful row first.
 const ROLES = { museum: ['Museum', 'Show people what’s true', 'chung', { genre: 'video', audience: 'family', market: 'hk' }, ['argue', 'watch', 'legends', 'how']], studio: ['Film studio', 'Get a script we can shoot', 'cho', { genre: 'drama', audience: 'adult', market: 'uk' }, ['watch', 'legends', 'argue', 'how']], teacher: ['Teacher', 'Tell it to my class', 'yan', { genre: 'picture', audience: 'family', market: 'hk' }, ['legends', 'watch', 'argue', 'how']], look: ['Just looking', 'Show me around', 'hoi', { genre: 'drama', audience: 'teen', market: 'uk' }, ['how', 'watch', 'legends', 'argue']] };
@@ -127,6 +127,80 @@ const goTo = g => { if (g === 'replay') return replayRun(); if (g === 'file') re
 let pv = 0; const pvStop = () => { clearInterval(pv); pv = 0; $$('.lc[data-on]').forEach(b => { b.querySelector('.fr').innerHTML = b._was; b.removeAttribute('data-on'); }); };
 if (matchMedia('(hover:hover)').matches) { $('#main').addEventListener('mouseover', e => { const b = e.target.closest('.lc[data-open]'); if (!b || b.dataset.on || calm()) return; pvStop(); const q = load0(b.dataset.open), T = RI.timeline(q), c = cast(q), f = b.querySelector('.fr'); let i = 0; b._was = f.innerHTML; b.dataset.on = 1; pv = setInterval(() => f.innerHTML = RI.stage.frame(T[i++ % T.length].shot, c, { aspect: '16:9' }), 1000); }); $('#main').addEventListener('mouseout', e => { const b = e.target.closest('.lc[data-on]'); if (b && !b.contains(e.relatedTarget)) pvStop(); }); }
 
+/* ---------- characters: pick one, change anything, put them in a story ---------- */
+const PAL = { skin: ['#fbe3cf', '#f6d3b3', '#eec39c', '#dca67c', '#c48a5e', '#a56d45', '#7d4f31', '#5a3823'], hair: ['#1c1626', '#3b2418', '#6b3a1e', '#a5522e', '#d9a441', '#8d8792', '#e4dfe8', '#1b2f8f', '#f25aa8', '#0f7a57'], cloth: ['#e2574c', '#e8230f', '#ff7a1c', '#ffd42e', '#b6d40f', '#1b8a4a', '#0f7a57', '#2f7f86', '#8fc7f2', '#1b35b5', '#5b5fa8', '#7a3fa8', '#f25aa8', '#f7a8c9', '#f6f1e6', '#8a5a2b', '#808a99', '#241d3a'] };
+const SAY = { style: { braids: 'Braids', queue: 'Long queue', elder: 'Old man’s queue', scholar: 'Scholar’s hat', lady: 'Pinned up', monk: 'Shaved', youth: 'Tied back', bob: 'Bob', plain: 'Short', monkey: 'Monkey King', pig: 'Pig', topknot: 'Topknot', twinbuns: 'Two buns', ponytail: 'Ponytail', loose: 'Long and loose', crop: 'Spiky crop', curls: 'Curls', bald: 'Bald' }, wear: { tunic: 'Jacket and trousers', robe: 'Long robe', dress: 'Dress' }, beard: { short: 'Short beard', long: 'Long beard', tache: 'Moustache' }, hat: { straw: 'Straw hat', skullcap: 'Skullcap', crown: 'Crown', headband: 'Headband', flowers: 'Flowers', kerchief: 'Kerchief', tiger: 'Tiger hat', beanie: 'Bobble hat' }, specs: { round: 'Round glasses', shades: 'Dark glasses' }, mark: { blush: 'Rosy cheeks', freckles: 'Freckles', mole: 'Mole', scar: 'Scar', opera: 'Opera paint' }, print: { dots: 'Dots', checks: 'Diamonds', stripes: 'Stripes', waves: 'Waves', flowers: 'Flowers', clouds: 'Clouds', stars: 'Stars' }, over: { vest: 'Waistcoat', apron: 'Apron', cape: 'Cape', sash: 'Sash', armour: 'Armour' }, extra: { scarf: 'Scarf', beads: 'Beads', bag: 'Bag', basket: 'Herb basket', pendant: 'Jade pendant', bow: 'Bow tie' } };
+const cap1 = t => t[0].toUpperCase() + t.slice(1), TABS5 = ['Person', 'Hair', 'Face', 'Clothes', 'Extras', 'Acting'];
+const FOLK = [['Mei', '阿美'], ['Siu-Ling', '小玲'], ['Kit', '阿傑'], ['Wing', '阿詠'], ['Yuet', '阿月'], ['Lok', '阿樂'], ['Fung', '阿鳳'], ['Keung', '阿強'], ['Shan', '阿珊'], ['Bo', '阿寶']], JOBS = ['lantern maker', 'fisher', 'tea seller', 'opera singer', 'messenger', 'cook', 'kite maker', 'student', 'ferry pilot', 'night watch'], WANTS = ['To be taken seriously', 'To find out who started the fire', 'To get home before the rain', 'To win one argument', 'To see the sea', 'To keep a promise'];
+let chars = (store.get('ri.chars') || []).filter(c => c && c.look), ctab = 'Person', M = null, chUndo = [];
+const legendCast = () => { const seen = new Set(); return SHIP.flatMap(q => load0(q.id).characters.filter(c => c.look).map(c => ({ ...c, from: q.id, src: q.title.en }))).filter(c => !seen.has(c.from + c.id) && seen.add(c.from + c.id)); };
+const SCENE = { cho: ['mountain', 'dawn', 'hold', 'grass'], hoi: ['village', 'day', 'hold', 'stick'], chung: ['temple', 'dusk', 'bow', 'incense'], yan: ['alley', 'neon', 'drum', 'sticks'], wukong: ['mountain', 'day', 'raise', 'staff'], bai: ['lake', 'storm', 'hold', 'umbrella'], lin: ['mountain', 'day', 'hold', 'lantern'], su: ['courtyard', 'night', 'think', 'scroll'], qing: ['lake', 'dusk', 'point', ''], ling: ['modern', 'neon', 'call', 'pomelo'] };
+function load5(c) { const s = SCENE[c.id] || ['village', 'day', 'stand', '']; M = { id: c.mine ? c.id : '', en: c.en, zh: c.zh, age: c.age, role: c.role || '', want: c.want || '', look: clone(c.look), set: s[0], time: s[1], pose: s[2], hold: s[3], mood: 'joy', from: c.from || '', who: c.from ? c.id : '' }; chUndo = []; }
+const person = () => ({ id: 'me', en: M.en, zh: M.zh, age: M.age, look: M.look }), kidK = a => a < 14 ? .74 : a < 18 ? .9 : 1;
+const headBox = () => { const k = kidK(M.age), t = M.look.tall || 1; return `${-68 * k} ${-346 * k * t} ${138 * k} ${138 * k}`; }, wholeBox = () => { const k = kidK(M.age); return `${-125 * k} ${-352 * k} ${250 * k} ${372 * k}`; };
+const mini = (look, box, o = {}) => RI.stage.portrait({ age: M.age, look: { ...M.look, ...look } }, { box, mood: 'joy', ...o });
+function stage5(pop) {
+  const s = { size: 'LS', at: [800, 640], w: 1000, stage: { set: M.set, time: M.time, items: [{ c: 'me', x: 800, y: 885, s: 1.42, pose: M.pose, hold: M.hold || undefined, mood: M.mood }, ...(M.time === 'storm' && M.set !== 'interior' ? [{ p: 'rain' }] : [])] } };
+  $('#chpic').innerHTML = RI.stage.frame(s, { me: person() }, { aspect: innerWidth <= 820 ? '1:1' : '16:9' }); $('#chname').innerHTML = `<b lang="zh">${esc(M.zh)}</b><span>${esc(M.en || 'No name yet')}</span>`; if (pop && !calm()) $('#chpic').animate([{ transform: 'scale(1.025)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}
+const tiles5 = (key, list, box, none) => `<div class="op ${box === 'whole' ? 'tallop' : ''}">${none ? `<button type="button" data-set="${key}" data-v="" aria-pressed="${!M.look[key]}"><span class="pv">${mini({ [key]: undefined }, box === 'whole' ? wholeBox() : headBox())}</span>None</button>` : ''}${list.map(v => `<button type="button" data-set="${key}" data-v="${v}" aria-pressed="${M.look[key] === v}"><span class="pv">${mini({ [key]: v }, box === 'whole' ? wholeBox() : headBox())}</span>${SAY[key][v] || cap1(v)}</button>`).join('')}</div>`;
+const inks = (key, pal, label, now) => { const v = (M.look[key] || now || '').toLowerCase(); return `<fieldset class="ink"><legend>${label}</legend>${PAL[pal].map(c => `<button type="button" data-ink="${key}" data-v="${c}" style="background:${c}" aria-pressed="${v === c}" aria-label="${label} ${c}"></button>`).join('')}<label class="any" style="background:${v || '#888888'}"><input type="color" data-any="${key}" value="${v || '#888888'}" aria-label="${label}, any colour"><span>Any</span></label></fieldset>`; };
+const slide5 = (k, label, a, b, step, v, say) => `<label class="sl"><span>${label}</span><input type="range" data-sl="${k}" min="${a}" max="${b}" step="${step}" value="${v}"><output>${say}</output></label>`;
+const pct = v => Math.round(v * 100) + '%', chip5 = (key, list, cur, names = {}) => `<div class="chp">${list.map(v => `<button type="button" data-do="${key}" data-v="${v}" aria-pressed="${cur === v}">${names[v] || cap1(v || 'nothing')}</button>`).join('')}</div>`;
+const LK = () => RI.stage.LOOK, PANEL = {
+  Person: () => `<div class="fg"><label>Name<input class="fld" data-f="en" maxlength="30" value="${esc(M.en)}" autocomplete="off"></label><label>Chinese name<input class="fld" data-f="zh" lang="zh" maxlength="8" value="${esc(M.zh)}" autocomplete="off"></label><label>What do they do?<input class="fld" data-f="role" maxlength="60" value="${esc(M.role)}" autocomplete="off"></label><label>What do they want?<input class="fld" data-f="want" maxlength="120" value="${esc(M.want)}" autocomplete="off"></label></div>${slide5('age', 'Age', 5, 90, 1, M.age, M.age)}${slide5('tall', 'Height', .8, 1.2, .02, M.look.tall || 1, pct(M.look.tall || 1))}${slide5('wide', 'Build', .8, 1.3, .02, M.look.wide || 1, pct(M.look.wide || 1))}${inks('skin', 'skin', 'Skin', '#f6d3b3')}`,
+  Hair: () => tiles5('style', RI.stage.STYLES, 'head') + inks('hair', 'hair', 'Hair colour', '#1c1626'),
+  Face: () => `<h3>Marks and paint</h3>${tiles5('mark', LK().mark, 'head', 1)}<h3>Beard</h3>${tiles5('beard', LK().beard, 'head', 1)}<h3>Glasses</h3>${tiles5('specs', LK().specs, 'head', 1)}`,
+  Clothes: () => `<h3>Shape</h3>${tiles5('wear', RI.stage.WEAR, 'whole')}${inks('cloth', 'cloth', 'Main colour')}${inks('trim', 'cloth', 'Trim', '#e9c45c')}${M.look.wear === 'tunic' ? inks('pant', 'cloth', 'Trousers', '#27324f') : ''}<h3>Pattern</h3>${tiles5('print', LK().print, 'whole', 1)}${M.look.print ? inks('motif', 'cloth', 'Pattern colour', M.look.trim) : ''}<h3>On top</h3>${tiles5('over', LK().over, 'whole', 1)}${M.look.over || ['scarf', 'bag', 'bow'].includes(M.look.extra) ? inks('layer', 'cloth', 'Top layer colour', '#e8230f') : ''}`,
+  Extras: () => `<h3>Hat</h3>${tiles5('hat', LK().hat, 'head', 1)}<h3>Around the neck or on the back</h3>${tiles5('extra', LK().extra, 'whole', 1)}${['scarf', 'bag', 'bow'].includes(M.look.extra) ? inks('layer', 'cloth', 'Its colour', '#e8230f') : ''}<h3>Shoes</h3>${inks('shoe', 'cloth', 'Shoe colour', '#1a1524')}`,
+  Acting: () => `<h3>Pose</h3>${chip5('pose', RI.stage.POSES, M.pose)}<h3>Mood</h3>${chip5('mood', RI.stage.MOODS, M.mood, { shut: 'Eyes shut', joy: 'Happy', worry: 'Worried', shout: 'Shouting' })}<h3>In their hand</h3>${chip5('hold', ['', ...RI.stage.HELD], M.hold)}<h3>Where</h3>${chip5('set', RI.stage.SETS, M.set)}<h3>When</h3>${chip5('time', Object.keys(RI.stage.HOURS), M.time)}`
+};
+function panel5() { const box = $('#chpanel'), y = box.scrollTop; $('#chtabs').innerHTML = TABS5.map(t => `<button type="button" role="tab" id="tb5-${t}" aria-controls="chpanel" aria-selected="${t === ctab}" tabindex="${t === ctab ? 0 : -1}" data-tab="${t}">${t}</button>`).join(''); box.innerHTML = PANEL[ctab](); box.setAttribute('aria-labelledby', 'tb5-' + ctab); box.scrollTop = y; $('#chundo').disabled = !chUndo.length; }
+const pickCard = (c, own) => `<div class="pk"><button type="button" data-pick="${esc((own ? 'my:' : c.from + ':') + c.id)}" aria-label="Start from ${esc(c.en)}"><span class="pv">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-56 -262 112 112' : '-74 -350 148 148' })}</span><b>${esc(c.en)}</b></button>${own ? `<button type="button" class="del" data-drop="${esc(c.id)}" aria-label="Delete ${esc(c.en)}">Delete</button>` : ''}</div>`;
+function picks() { $('#chpick').innerHTML = `<button type="button" class="pk new" data-pick="new"><span class="pv">+</span><b>Someone new</b></button>` + chars.map(c => pickCard(c, 1)).join('') + legendCast().map(c => pickCard(c)).join(''); $('#chcount').textContent = chars.length ? `${many(chars.length, 'character')} of your own, then the cast of every story.` : 'The cast of every story. Pick one to start from, or make someone new.'; }
+function target5() { const q = load0($('#chstory').value || p.id); $('#chwho').innerHTML = q.characters.filter(c => c.look).map(c => `<option value="${esc(c.id)}" ${c.id === M.who ? 'selected' : ''}>${esc(c.en)}</option>`).join(''); }
+function characters() {
+  room('#3b1030'); if (!M) load5(chars[0] ? { ...chars[0], mine: 1 } : { ...load0(RI.sample.id).characters[0], from: RI.sample.id }); picks(); stage5(); panel5();
+  $('#chstory').innerHTML = [...mine, ...SHIP].map(q => `<option value="${esc(q.id)}" ${q.id === (M.from || p.id) ? 'selected' : ''}>${esc(load0(q.id).title.en)}</option>`).join(''); target5(); $('#chmsg').textContent = '';
+}
+const keep5 = () => { chUndo.push(clone(M)); if (chUndo.length > 60) chUndo.shift(); }, touch5 = () => { stage5(1); panel5(); };
+const CLASH = { cloth: () => { delete M.look.cloth2; M.look.cloth2 = '#' + [1, 3, 5].map(i => Math.round(parseInt(M.look.cloth.slice(i, i + 2), 16) * .68).toString(16).padStart(2, '0')).join(''); delete M.look.patch; } };
+function surprise() {
+  const any = a => a[Math.random() * a.length | 0], maybe = (a, n) => Math.random() < n ? any(a) : undefined, n = any(FOLK), age = any([8, 11, 16, 22, 27, 34, 45, 58, 70]), S = RI.stage; keep5();
+  M = { ...M, id: '', from: '', who: '', en: n[0], zh: n[1], age, role: `${cap1(any(JOBS))}, ${age}`, want: any(WANTS), pose: any(['stand', 'walk', 'hold', 'point', 'call', 'raise', 'run']), hold: any(['', '', 'lantern', 'umbrella', 'scroll', 'staff', 'torch']), mood: any(['joy', 'joy', 'calm', 'worry']), set: any(S.SETS), time: any(Object.keys(S.HOURS)),
+    look: { style: any(S.STYLES.filter(x => !['monkey', 'pig', 'elder'].includes(x))), wear: any(S.WEAR), skin: any(PAL.skin), hair: age > 55 ? any(['#8d8792', '#e4dfe8']) : any(PAL.hair.slice(0, 5)), cloth: any(PAL.cloth), trim: any(PAL.cloth), pant: any(PAL.cloth), motif: any(PAL.cloth), layer: any(PAL.cloth), hat: maybe(S.LOOK.hat, .4), specs: maybe(S.LOOK.specs, .2), mark: maybe(S.LOOK.mark, .35), beard: age > 24 ? maybe(S.LOOK.beard, .2) : undefined, print: maybe(S.LOOK.print, .6), over: maybe(S.LOOK.over, .4), extra: maybe(S.LOOK.extra, .4), tall: .88 + Math.random() * .26, wide: .86 + Math.random() * .34 } }; CLASH.cloth(); touch5();
+}
+$('#chrand').onclick = surprise; $('#chundo').onclick = () => { if (chUndo.length) { M = chUndo.pop(); touch5(); } };
+$('#chtabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { ctab = b.dataset.tab; $('#chpanel').scrollTop = 0; panel5(); $(`#chtabs [data-tab="${ctab}"]`).focus({ preventScroll: true }); } };
+$('#chtabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); ctab = TABS5[(TABS5.indexOf(ctab) + d + TABS5.length) % TABS5.length]; panel5(); $(`#chtabs [data-tab="${ctab}"]`).focus(); };
+$('#chpick').onclick = e => {
+  const x = e.target.closest('[data-drop]'); if (x) { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Sure?'; x.onblur = () => picks(); return; } x.onblur = null; const c = chars.find(c => c.id === x.dataset.drop); chars = chars.filter(c => c.id !== x.dataset.drop); store.set('ri.chars', chars); if (M.id === x.dataset.drop) M.id = ''; you(`Deleted the character “${c ? c.en : ''}”`); picks(); return; }
+  const b = e.target.closest('[data-pick]'); if (!b) return; const v = b.dataset.pick;
+  if (v === 'new') { load5({ id: '', en: '', zh: '', age: 20, role: '', want: '', look: { style: 'plain', wear: 'tunic', cloth: '#2f7f86', trim: '#ffd42e', pant: '#241d3a' } }); CLASH.cloth(); ctab = 'Person'; }
+  else { const [a, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)]; load5(a === 'my' ? { ...chars.find(c => c.id === id), mine: 1 } : { ...load0(a).characters.find(c => c.id === id), from: a }); if (a !== 'my') $('#chstory').value = a; }
+  target5(); touch5(); $('#chmsg').textContent = ''; $('#chtop').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+};
+$('#chpanel').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, q = d.set ? `[data-set="${d.set}"][data-v="${d.v}"]` : d.ink ? `[data-ink="${d.ink}"][data-v="${d.v}"]` : `[data-do="${d.do}"][data-v="${d.v}"]`; keep5(); if (d.set) { if (d.v) M.look[d.set] = d.v; else delete M.look[d.set]; } else if (d.ink) { M.look[d.ink] = d.v; CLASH[d.ink]?.(); } else M[d.do] = d.v; touch5(); $('#chpanel ' + q)?.focus({ preventScroll: true }); };
+$('#chpanel').oninput = e => { const x = e.target, d = x.dataset; if (d.f) { M[d.f] = x.value; $('#chname').innerHTML = `<b lang="zh">${esc(M.zh)}</b><span>${esc(M.en || 'No name yet')}</span>`; } else if (d.sl) { if (!x._k) { keep5(); x._k = 1; } if (d.sl === 'age') M.age = +x.value; else M.look[d.sl] = +x.value; x.nextElementSibling.textContent = d.sl === 'age' ? x.value : pct(+x.value); stage5(); } else if (d.any) { if (!x._k) { keep5(); x._k = 1; } M.look[d.any] = x.value; CLASH[d.any]?.(); x.parentNode.style.background = x.value; stage5(); } $('#chundo').disabled = !chUndo.length; };
+$('#chpanel').onchange = e => { if (e.target.dataset.any || e.target.dataset.sl) { const d = e.target.dataset, q = d.any ? `[data-any="${d.any}"]` : `[data-sl="${d.sl}"]`; panel5(); $('#chpanel ' + q)?.focus({ preventScroll: true }); } };
+$('#chstory').onchange = target5;
+function save5(quiet) {
+  if (!M.en.trim()) { ctab = 'Person'; panel5(); $('#chpanel [data-f=en]').focus(); $('#chmsg').textContent = 'Give them a name first.'; return null; }
+  const c = { id: M.id || 'my' + Date.now().toString(36), en: M.en.trim(), zh: (M.zh || M.en).trim(), age: M.age, role: M.role.trim() || `${M.age} years old`, want: M.want.trim(), p: 'i', look: RI.stage.cleanLook(M.look) }; const i = chars.findIndex(x => x.id === c.id); if (i < 0) chars.unshift(c); else chars[i] = c; M.id = c.id;
+  if (!store.set('ri.chars', chars)) { $('#chmsg').textContent = FULL; return null; } picks(); if (!quiet) { $('#chmsg').textContent = `${c.en} is saved with your characters.`; toast(`Saved ${c.en}.`); } you(`Saved the character “${c.en}”`); return c;
+}
+$('#chsave').onclick = () => save5();
+$('#chnew').onclick = () => { const c = save5(1); if (!c) return; const b = brief(); store.set('ri.brief', { ...b, cast: [c.id, ...(b.cast || []).filter(x => x !== c.id)].slice(0, 3) }); castPick = [c.id, ...castPick.filter(x => x !== c.id)].slice(0, 3); location.hash = 'make'; };
+// Put this look on someone in a finished story, everywhere at once. With the name too, every line that says the old one changes
+$('#chput').onclick = () => {
+  const q = load0($('#chstory').value), id = $('#chwho').value, old = q.characters.find(c => c.id === id); if (!old) return; const named = $('#chrename').checked; if (named && !M.en.trim()) { ctab = 'Person'; panel5(); $('#chmsg').textContent = 'Give them a name first.'; return; }
+  open(q); push(); const was = { en: old.en, zh: old.zh }, who = p.characters.find(c => c.id === id); who.look = RI.stage.cleanLook(M.look); who.age = M.age; let hits = 0;
+  if (named && (M.en.trim() !== was.en || (M.zh || M.en).trim() !== was.zh)) { const en = M.en.trim(), zh = (M.zh || M.en).trim(), rx = new RegExp(`(^|[^\\p{L}])${was.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'gu'), fix = (t, l) => { if (typeof t !== 'string') return t; const n = l === 'zh' ? t.split(was.zh).join(zh) : t.replace(rx, (m, a) => a + en); if (n !== t) hits++; return n; }; who.en = en; who.zh = zh; if (M.role.trim()) who.role = M.role.trim(); if (M.want.trim()) who.want = M.want.trim(); for (const x of RI.allLines(p)) { for (const l of ['zh', 'en', 'pt']) x.l[l] = fix(x.l[l], l); if (x.l.note) x.l.note = fix(fix(x.l.note, 'en'), 'zh'); } for (const c of p.characters) if (c !== who) c.want = fix(c.want, 'en'); for (const o of [p.title, p.logline, p.spirit]) if (o) for (const l of ['zh', 'en', 'pt']) if (o[l]) o[l] = fix(o[l], l); p.rules = (p.rules || []).map(t => fix(t, 'en')); for (const e of p.episodes) { for (const l of ['zh', 'en', 'pt']) if (e.title[l]) e.title[l] = fix(e.title[l], l); for (const s of e.scenes) for (const h of s.shots) for (const k of ['alt', 'move', 'sound']) h[k] = fix(h[k], 'en'); } }
+  const n = RI.timeline(p).filter(x => x.shot.stage.items.some(i => i.c === id)).length; log('cast', `${was.en}’s look changed${named ? `, now called ${who.en}` : ''}`); save(); tell({ who: 'code', tool: 'guofeng_draw', state: 'ok', text: `Drew ${who.en} again in ${many(n, 'shot')}${hits ? ` and changed the name in ${many(hits, 'place')}` : ''}.` });
+  flash.msg = `${who.en} has a new look in ${many(n, 'shot')}. Undo it on the Script page.`; checked(); if (location.hash === '#film') route(); else location.hash = 'film';
+};
+const editLook = id => { const c = p.characters.find(c => c.id === id); if (!c || !c.look) return; load5({ ...c, from: p.id }); ctab = 'Clothes'; location.hash = 'characters'; };
+
 /* ---------- make a story ---------- */
 let opened = '';
 const GSAY = { drama: '3 episodes, about a minute each', picture: 'To read out loud', video: 'About a minute long', podcast: 'Just voices and sound', comic: 'Panels and speech bubbles' };
@@ -137,16 +211,19 @@ function start() {
   const opt = (name, o, sub) => $('#o-' + name).innerHTML = Object.entries(o).map(([k, v]) => `<label><input type="radio" name="${name}" value="${k}"><b>${esc(v.en)}</b><span>${sub(k, v)}</span></label>`).join('');
   opt('genre', RI.genres, k => GSAY[k] || ''); opt('audience', RI.audiences, (k, v) => `<span lang="zh">${v.zh}</span>`); opt('market', RI.markets, (k, v) => `<span lang="zh">${v.zh}</span>`);
   $('[name=pack]').checked = $('[name=genre]').checked = $('[name=audience]').checked = $('[name=market]').checked = true; setForm(f, false);
-  $('#f-angle').value = f.angle || ''; $('#f-own').value = f.own || ''; $('#notes').value = f.notes || ''; $('#research').open = !!f.notes;
+  castPick = (f.cast || []).filter(id => chars.some(c => c.id === id)); $('#f-angle').value = f.angle || ''; $('#f-own').value = f.own || ''; $('#notes').value = f.notes || ''; $('#research').open = !!f.notes;
   $('#brief').onchange = () => { store.set('ri.brief', brief()); makePage(); }; $('#brief').oninput = () => store.set('ri.brief', brief());
 }
-const brief = () => { const v = n => ($(`[name=${n}]:checked`) || {}).value; return { pack: v('pack'), own: $('#f-own').value.trim(), notes: $('#notes').value.trim(), genre: v('genre'), audience: v('audience'), market: v('market'), angle: $('#f-angle').value.trim() }; };
+let castPick = [];
+const brief = () => { const v = n => ($(`[name=${n}]:checked`) || {}).value; return { cast: castPick, pack: v('pack'), own: $('#f-own').value.trim(), notes: $('#notes').value.trim(), genre: v('genre'), audience: v('audience'), market: v('market'), angle: $('#f-angle').value.trim() }; };
 const preset = (pack, angle) => { setForm({ ...brief(), pack }); $('#f-angle').value = angle || ''; store.set('ri.brief', brief()); location.hash = 'make'; };
 const argued = fs => fs.filter(f => f.s === 'conflict' || f.s === 'settled').length;
+function castRow() { castPick = castPick.filter(id => chars.some(c => c.id === id)); $('#mycast').innerHTML = chars.map(c => `<button type="button" class="pk" data-cast="${esc(c.id)}" aria-pressed="${castPick.includes(c.id)}"><span class="pv">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-56 -262 112 112' : '-74 -350 148 148' })}</span><b>${esc(c.en)}</b></button>`).join('') + '<a class="pk new" href="#characters"><span class="pv">+</span><b>Make one</b></a>'; $('#castsay').textContent = castPick.length ? `${castPick.map(id => chars.find(c => c.id === id).en).join(', ')} will be in it, looking exactly as you made them.` : chars.length ? 'Pick up to 3, or leave it to the writer.' : 'Leave it to the writer, or make your own.'; }
+$('#mycast').onclick = e => { const b = e.target.closest('[data-cast]'); if (!b) return; const id = b.dataset.cast; if (castPick.includes(id)) castPick = castPick.filter(x => x !== id); else if (castPick.length < 3) castPick.push(id); else { $('#castsay').textContent = 'Three is the most. Take one out first.'; return; } store.set('ri.brief', brief()); castRow(); $(`[data-cast="${id}"]`).focus({ preventScroll: true }); };
 function makePage() {
   const b = brief(), k = RI.packs[b.pack], g = RI.genres[b.genre], m = RI.markets[b.market], fs = k ? Object.values(k.facts) : []; room(ROOM[b.pack]); $('#ownrow').hidden = !!k; $('#runnote').textContent = '';
   $('#todo').innerHTML = [k ? `Read ${fs.length} facts from ${Object.keys(k.sources).length} sources. ${argued(fs) || 'None'} ${argued(fs) === 1 ? 'is' : 'are'} argued over.` : 'Search the web for sources, or use the notes you paste in.', 'Choose the characters, the rules and the heart of the story.', `Write ${g.parts === 1 ? 'it' : many(g.parts, g.unit.toLowerCase())} in Chinese, English and Portuguese.`, 'Check every line, the plot and the translations.', 'Send anything wrong back to be fixed.', `Draw every shot, check the rules for ${esc(m.en === 'United Kingdom' ? 'the UK' : m.en === 'United States' ? 'the US' : m.en)} and pack the files.`].map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('');
-  $('#ideas').innerHTML = (ANGLES[b.pack] || []).map(a => `<button type="button" data-idea="${esc(a)}">${esc(a)}</button>`).join('');
+  castRow(); $('#ideas').innerHTML = (ANGLES[b.pack] || []).map(a => `<button type="button" data-idea="${esc(a)}">${esc(a)}</button>`).join('');
   if (opened !== b.pack || !$('#ppic .lay')) { opened = b.pack; const [s, c] = scene0(b.pack); wet($('#ppic'), s.stage); lay($('#ppic'), RI.stage.frame(s, c, { aspect: '16:9' })); }
 }
 $('#ideas').onclick = e => { const b = e.target.closest('[data-idea]'); if (b) { $('#f-angle').value = b.dataset.idea; store.set('ri.brief', brief()); $('#f-angle').focus(); } };
@@ -190,7 +267,7 @@ function script() {
   const ab = RI.about(p), sum = ab.length ? (bad ? 'So does the summary.' : 'The summary needs attention.') : '';
   $('#status').textContent = flash.msg || (bad || sum ? [bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} attention.` : '', sum].filter(Boolean).join(' ') : 'Nothing flagged. Read the sources before you publish.'); $('#status').style.color = (bad || sum) && !flash.msg ? 'var(--proof)' : '';
   summary(ab);
-  $('#ask').placeholder = `Ask for a change${isSample() ? ': make Hoi’s guilt clearer' : ''}`; $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
+  $('#ask').placeholder = isSample() ? 'Change anything: make it a storm, give Cho a yellow coat' : 'Change anything: the words, the weather, the clothes'; $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
   $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2>` + s.lines.map((l, li) => {
     const id = `${e.n}.${si + 1}.${li + 1}`, b = iss[id], who = l.t === 'd' ? RI.nameOf(p, l.who, lang) : '', src = srcLinks(l.cite || []);
     const evidence = (l.cite||[]).map(key=>RI.packOf(p).facts[key]).filter(Boolean)
@@ -232,9 +309,10 @@ let revising=null;
 function compareEdits(r,request,baseline) {
   const dialog=$('#compare'), byId=new Map(RI.allLines(r.project).map(x=>[x.id,x.l]));
   const checks=[...RI.verify(r.project),...RI.consistency(r.project).issues,...RI.form(r.project).issues];
-  $('#compareTitle').textContent='Review '+many(r.changed.length,'change');
+  const T0=RI.timeline(p), T1=RI.timeline(r.project), c0=cast(p), c1=cast(r.project), shot=(T,c,id)=>RI.stage.frame(T.find(x=>x.id===id).shot,c,{aspect:'16:9'});
+  $('#compareTitle').textContent='Review '+many(r.changed.length+r.drawn.length,'change');
   $('#reply').textContent=r.reply;
-  $('#diff').innerHTML=r.changed.map(id=>{
+  $('#diff').innerHTML=r.drawn.slice(0,4).map(d=>'<article><small>'+esc(d.label)+'</small><div class="two"><figure><div class="fr pap">'+shot(T0,c0,d.shot)+'</div><figcaption>Before</figcaption></figure><figure><div class="fr pap">'+shot(T1,c1,d.shot)+'</div><figcaption>After</figcaption></figure></div></article>').join('')+r.changed.map(id=>{
     const old=find(id).l, next=byId.get(id);
     const lines=l=>'<p class="old">'+esc(L(old,l))+'</p><p class="new">'+esc(L(next,l))+'</p>';
     return '<article><small>Line '+esc(id)+' · '+MK[old.p]+' → '+MK[next.p]+'</small>'+lines(lang)+
@@ -245,10 +323,11 @@ function compareEdits(r,request,baseline) {
   $('#applyChanges').onclick=()=>{
     dialog.close();
     if(JSON.stringify(p)!==baseline) { $('#status').textContent='The story changed. Request a new revision.';return; }
-    push(); p=r.project; log(r.changed.join(', '),AI()+' revision · '+request);
-    flash.msg=many(r.changed.length,'line')+' changed. Use Undo to revert.';
+    push(); p=r.project; log(r.changed.join(', ')||'pictures',AI()+' revision · '+request);
+    flash.msg=[r.changed.length&&many(r.changed.length,'line')+' changed',r.drawn.length&&many(r.drawn.length,'picture change')+' made'].filter(Boolean).join(', ')+'. Use Undo to revert.';
+    if(r.drawn.length)tell({who:'code',tool:'guofeng_draw',state:'ok',text:'Drew the pictures again: '+r.drawn.map(d=>d.label).join('. ')+'.'});
     save(); $('#ask').value=''; editing=null; script(); checked();
-    document.getElementById('l-'+r.changed[0])?.scrollIntoView({block:'center'});
+    const first=r.changed[0]||r.drawn.map(d=>d.line||d.shot.replace(/[A-Z]$/,'.1'))[0]; if(first)document.getElementById('l-'+first)?.scrollIntoView({block:'center'});
   };
   dialog.showModal(); dialog.scrollTop=0;
 }
@@ -264,10 +343,10 @@ $('#askf').onsubmit=async e=>{
   $('#status').textContent=AI()+' is drafting changes…';
   try {
     const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal);
-    told({ms:performance.now()-t1,detail:[r.reply,...r.changed.map(id=>'Line '+id+' would change')]});
+    told({ms:performance.now()-t1,detail:[r.reply,...r.drawn.map(d=>d.label),...r.changed.map(id=>'Line '+id+' would change')]});
     if(ctrl.signal.aborted || view!=='script')return;
     if(JSON.stringify(p)!==baseline || part!==ep){$('#status').textContent='The script changed. Request a new revision.';return;}
-    if(!r.changed.length){$('#status').textContent=r.reply||'No changes suggested.';return;}
+    if(!r.changed.length&&!r.drawn.length){$('#status').textContent=r.reply||'No changes suggested.';return;}
     $('#status').textContent='Original script kept until you apply changes.';
     compareEdits(r,request,baseline);
   } catch(x) { told({state:'bad',ms:performance.now()-t1,detail:[errText(x)]}); $('#status').textContent=ctrl.signal.aborted?'Revision cancelled.':errText(x); }
@@ -306,7 +385,7 @@ function write(b, progress = {}) {
   if (b.pack === 'own' && b.notes?.split(/\r?\n/).filter(x => x.trim()).length > 14) { $('#runnote').textContent = 'Use up to 14 research notes.'; return; }
   if (b.pack === 'own' && !b.own) { $('#runnote').textContent = 'Name a subject first.'; return $('#f-own').focus(); }
   if (!cap.sample) { $('#runnote').textContent = cap.ready ? NOPE() : 'Connecting. Try again in a moment.'; return; }
-  go(cap.sample, b, progress);
+  go(cap.sample, { ...b, cast: (b.cast || []).map(id => chars.find(c => c.id === id)).filter(Boolean).map(clone) }, progress);
 }
 function replayRun() { if (abort) { location.hash = 'run'; return; } fast = false; $('#fast').textContent = 'Speed up'; go(RI.replay.model(() => fast ? .2 : 1), RI.replay.brief, {}, true); }
 async function go(sample, b, progress, replay) {
@@ -366,9 +445,10 @@ function film() {
   $('#fz').textContent = p.title.zh; $('#fe').textContent = p.title.en; $('#fl').textContent = p.logline.en; $('#fm').innerHTML = metaOf(p).map(x => `<span>${esc(x)}</span>`).join(''); $('#fnew').textContent = flash.msg || (flash.fresh ? 'Just written, and kept with your stories.' : p.id === RI.geminiSample.id ? 'Gemini wrote the first draft. It was edited afterwards, with AI help.' : ''); flash = {}; trail($('#fpic'), p); $('#more').innerHTML = rowOf('more', 'Watch something else', [...mine, ...SHIP].filter(x => x.id !== p.id).map(safe).join(''));
   $('#grid').innerHTML = p.episodes.map(e => { const i0 = T.findIndex(x => x.ep === e); return `<div class="eprow"><h2>${e.n}. ${esc(e.title.en)}<small>${span(T.filter(x => x.ep === e).reduce((a, x) => a + x.dur, 0))}</small></h2><div class="strip"><button class="t" data-shot="${i0}" aria-label="Play ${unit().toLowerCase()} ${e.n}"><span class="tk${pap()}">${epTicket(e)}</span></button>${T.map((x, i) => x.ep !== e ? '' : `<button data-shot="${i}" aria-label="Play from shot ${x.id}"><div class="fr pap">${RI.stage.frame(x.shot, c, { aspect: '16:9' })}</div><p>${esc(x.shot.alt)}.</p><p>${x.id}, ${x.shot.size}, ${x.dur} s</p></button>`).join('')}</div></div>`; }).join('');
   const look = p.characters.filter(c => c.look), hold = { cho: ['hold', 'grass', 'joy'], hoi: ['hold', 'stick', 'calm'], chung: ['think', '', 'calm'], yan: ['drum', 'sticks', 'joy'] }, CT = [['#f3dd6b', '#0f7a57', '#fff6e0'], ['#f25aa8', '#1a2a80', '#ffe92e'], ['#ff7a1c', '#5a1147', '#ffd0e2'], ['#8fc7f2', '#c01d0c', '#fff6e0'], ['#9ad8c8', '#1b35b5', '#ffe14a'], ['#c79be8', '#0d5a50', '#ffe14a']];
-  $('#cast').innerHTML = look.map((c, i) => { const h = hold[c.id] || ['stand', '', 'calm'], q = CT[i % 6]; return `<article class="ct pap" style="background:${q[0]}"><div class="pic">${RI.stage.portrait(c, { pose: h[0], hold: h[1], mood: h[2], box: c.age < 14 ? '-122 -282 244 298' : '-160 -374 320 390' })}</div><div class="nm" style="background:${q[1]};color:${q[2]}"><b lang="zh">${esc(c.zh)}</b><span>${esc(c.en)}</span></div><div class="st">${esc(c.role)}</div></article>`; }).join('');
+  $('#cast').innerHTML = look.map((c, i) => { const h = hold[c.id] || ['stand', '', 'calm'], q = CT[i % 6]; return `<article class="ct pap" style="background:${q[0]}"><div class="pic">${RI.stage.portrait(c, { pose: h[0], hold: h[1], mood: h[2], box: c.age < 14 ? '-122 -282 244 298' : '-160 -374 320 390' })}</div><div class="nm" style="background:${q[1]};color:${q[2]}"><b lang="zh">${esc(c.zh)}</b><span>${esc(c.en)}</span></div><div class="st">${esc(c.role)}</div><button type="button" class="lk" data-look="${esc(c.id)}">Change their look</button></article>`; }).join('');
   $('#cons').textContent = `Each person is drawn once and reused in all ${con.shots} shots, so a face or costume can’t change between scenes.${con.issues.length ? ` ${con.issues.length} continuity problem${con.issues.length > 1 ? 's are' : ' is'} open in the script.` : ''} ${con.events ? `${many(con.events, 'story event')} replayed in order, so nobody uses what they lost or knows what they were never told.` : ''}${con.open.length ? ` Still open at the end: ${con.open.map(o => o.thread).join(', ')}.` : ''}`;
 }
+$('#cast').onclick = e => { const b = e.target.closest('[data-look]'); if (b) editLook(b.dataset.look); };
 $('#more').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.del) return; if (b.dataset.open) { open(load0(b.dataset.open)); route(); } else $('#rows').onclick(e); };
 $('#grid').onclick = e => { const b = e.target.closest('[data-shot]'); if (b) theatre(+b.dataset.shot, !b.classList.contains('t')); }; $('#play').onclick = () => theatre(0);
 
@@ -561,10 +641,10 @@ const TOOLS = [['culture_lookup', 'Finds a subject’s dated facts and where sou
 $('#tl').innerHTML = TOOLS.map(t => `<div class="row tl"><b>${t[0]}</b><span>${t[1]}</span><span class="s2">${t[2]}</span></div>`).join('');
 
 /* ---------- routing ---------- */
-const VIEWS = { start: home, make: makePage, run: runView, film, script, memory, world, deliver, markets, rights, making: () => making(), tools: toolsPage, system }, STORY = ['film', 'script', 'memory', 'world', 'markets', 'rights', 'deliver', 'making'];
+const VIEWS = { characters, start: home, make: makePage, run: runView, film, script, memory, world, deliver, markets, rights, making: () => making(), tools: toolsPage, system }, STORY = ['film', 'script', 'memory', 'world', 'markets', 'rights', 'deliver', 'making'];
 function langs() { seg($('#langs'), LANG, lang, k => { lang = k; editing = null; langs(); script(); }); }
 let view = 'start';
-const NAV = { start: 'start', make: 'make', run: 'make', tools: 'tools', system: 'system' };
+const NAV = { characters: 'characters', start: 'start', make: 'make', run: 'make', tools: 'tools', system: 'system' };
 function show(v) {
   view = v; if (v === 'system') room(ROOM.fox); else if (STORY.includes(v) && v !== 'script') room(ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; const st = STORY.includes(v); if (st) document.body.dataset.story = 1; else delete document.body.dataset.story; $('#tabs').hidden = !st; $('#tabt').textContent = p.title.en;
   $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('nav a', NAV[v]); mark('#tabs a', v);

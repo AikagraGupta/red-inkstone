@@ -22,7 +22,11 @@ const episode = obj({title:tri,scenes:list(obj({
   int:bool, modern:bool, place:pair, time:pair, past:bool,
   events:list(event,0,8), lines:list(line,1), shots:list(shot,1,5)
 }),1,5)});
-const edits = obj({reply:str,changes:list(obj({id:str,line}),0,32)});
+const edits = obj({reply:str,changes:list(obj({id:str,line}),0,32),
+  scenes:list(obj({id:str,time:choice('night','storm','dawn','day','dusk')}),0,8),
+  cast:list(obj({id:str,cloth:str,trim:str,pant:str,hair:str,style:str,wear:str,beard:str,hat:str,specs:str,mark:str,print:str,over:str,extra:str},['id']),0,6),
+  acting:list(obj({shot:str,who:str,pose:str,mood:str},['shot','who']),0,12)
+},['reply','changes']);
 
 function fail(code, message) {
   throw Object.assign(new Error(message), {code,status:502});
