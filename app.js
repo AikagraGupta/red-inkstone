@@ -2,15 +2,15 @@
 const RI = globalThis.RI, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = o => JSON.parse(JSON.stringify(o)), store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
-const LANG = { zh: '中文', en: 'English', pt: 'Português' }, MK = { a: 'Sourced', d: 'Argued over', i: 'Made up' };
+const LANG = { zh: '中文', en: 'English', pt: 'Português' }, MK = { a: 'From a source', d: 'Argued over', i: 'Made up' };
 // The shelf: finished stories that ship with the studio, and every story written or opened here
 const SHIP = [RI.sample, RI.geminiSample, ...RI.examples], shipped = id => SHIP.find(x => x.id === id);
 let mine = store.get('ri.lib') || []; { const old = store.get('ri.live.1'); if (old && old.id && !mine.some(x => x.id === old.id)) { mine.unshift(old); if (store.set('ri.lib', mine)) try { localStorage.removeItem('ri.live.1'); } catch {} } }
 const load0 = id => clone(mine.find(x => x.id === id) || (shipped(id) && (store.get('ri.ed.' + id) || shipped(id))) || RI.sample);
-let sceneId = '', p = load0(store.get('ri.open') || RI.sample.id), ep = 1, lang = 'en', aspect = 'fill', market = p.market, undo = [], flash = {}, editing = null, cap = {}, abort = null;
-const FULL = 'This browser is out of space, so that was not kept. Save the project file under Files, or delete a story.';
+let sceneId = '', p = load0(store.get('ri.open') || RI.sample.id), ep = 1, lang = 'en', aspect = 'fill', market = RI.review.marketOf(p), undo = [], flash = {}, editing = null, cap = {}, abort = null;
+const FULL = 'Your browser is out of space, so we couldn’t save that. Download the story from Share, or delete an old one.';
 const isSample = () => p.id === RI.sample.id, save = () => { let ok; if (shipped(p.id)) ok = store.set('ri.ed.' + p.id, p); else { const i = mine.findIndex(x => x.id === p.id); if (i < 0) mine.unshift(clone(p)); else mine[i] = clone(p); ok = store.set('ri.lib', mine); } if (!ok) flash.msg = FULL; return ok; };
-const open = q => { p = q; ep = 1; sceneId = ''; undo = []; market = p.market; shot = 0; editing = null; lang = 'en'; store.set('ri.open', p.id); };
+const open = q => { p = q; ep = 1; sceneId = ''; undo = []; market = RI.review.marketOf(p); shot = 0; editing = null; lang = 'en'; store.set('ri.open', p.id); };
 const gen = (q = p) => RI.genres[q.genre] || RI.genres.drama, unit = () => gen().unit, many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, AI = () => (cap.sample && cap.sample.by) || 'Claude';
 const cast = (q = p) => Object.fromEntries(q.characters.filter(c => c.look).map(c => [c.id, c]));
 const L = (o, l = lang) => (o && (o[l] || o.en)) || '', cls = l => l === 'zh' ? 'zh' : '', mk = m => `<i class="mk ${m}" aria-hidden="true"></i>`;
@@ -61,11 +61,11 @@ function tell(e, onto) {
   return done => { if (!done && x.state !== 'on') return; Object.assign(x, { state: 'ok' }, done); redo(); onto && onto(x); };
 }
 const you = (text, detail) => tell({ who: 'you', state: 'ok', text, detail })();
-$('#actb').onclick = () => { const a = $('#act'); a.hidden = !a.hidden; $('#actb').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) { $('#afeed').innerHTML = ACT.map(item).join('') || '<li class="none">Nothing yet. Edit a line, try a tool or start a story, and every step shows up here.</li>'; $('#actx').focus(); } };
+$('#actb').onclick = () => { const a = $('#act'); a.hidden = !a.hidden; $('#actb').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) { $('#afeed').innerHTML = ACT.map(item).join('') || '<li class="none">Nothing yet. When you change a line or start a story, each step shows up here.</li>'; $('#actx').focus(); } };
 $('#actx').onclick = () => { $('#act').hidden = true; $('#actb').setAttribute('aria-expanded', false); $('#actb').focus(); };
 let toastT = 0; const toast = (msg, warn) => { const t = $('#toast'); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.className = warn ? 'warn' : ''; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4200); };
 // After any edit, run the same checks a new story gets, and say what they found
-function checked() { const a = RI.agent.audit(p, { log: tell }), n = a.lines.length + a.summary.length; toast(n ? `Ran 5 checks. ${many(n, 'problem')} found.` : `Ran 5 checks on ${RI.allLines(p).length} lines. Nothing wrong.`, n); }
+function checked() { const a = RI.agent.audit(p, { log: tell }), n = a.lines.length + a.summary.length; toast(n ? `We checked it again and found ${many(n, 'problem')}.` : 'We checked it again. Nothing looks wrong.', n); }
 
 /* ---------- home ---------- */
 const SHORT = { taihang: ['大坑火龍', 'Tai Hang Fire Dragon'], whitesnake: ['白蛇傳', 'The White Snake'], sushi: ['夜遊', 'A Night Walk'], fox: ['九尾狐', 'The Nine-Tailed Fox'], monkey: ['齊天大聖', 'The Monkey King'], own: ['自選', 'Your Own Story'] };
@@ -97,19 +97,19 @@ const rowOf = (id, title, inner, sub) => inner ? `<div class="rw" data-row="${id
 const safe = q => { try { return card(q); } catch { return ''; } };
 const ROWS = {
   mine: () => rowOf('mine', 'Your stories', (job && job.state === 'on' ? tile(stillOf(RI.sample), 'Being written now', $('#runtitle').textContent, 'data-go="run"', '<span class="fm n">Live</span>') : '') + mine.map(safe).join('')),
-  watch: () => rowOf('watch', 'Ready to watch', SHIP.map(safe).join('')),
-  legends: () => rowOf('legends', 'Start from a legend', Object.keys(SHORT).map((id, i) => `<button type="button" class="num" data-pack="${id}" aria-label="Make a story from ${esc(SHORT[id][1])}"><i aria-hidden="true">${i + 1}</i><span class="tk">${baked(id, '')}</span></button>`).join('')),
-  argue: () => rowOf('argue', 'Nobody agrees about these', ARGUE.map(([pk, f, t, a], i) => { const c = [['#f3dd6b', '#2a0d1c'], ['#0f5d63', '#fff'], ['#f7a8c9', '#3b1030'], ['#1b35b5', '#fff'], ['#ff7a1c', '#2a0d1c'], ['#4a0a35', '#ffe14a'], ['#fff0d2', '#2a0d1c']][i % 7]; return `<button type="button" class="arg pap" style="background:${c[0]};color:${c[1]}" data-pack="${pk}" data-angle="${esc(a)}"><small>${esc(SHORT[pk][1])}</small><p>${esc(t)}</p><span style="font-size:.9375rem;line-height:1.35">${esc(RI.packs[pk].facts[f].en.split(/(?<=[.?!]) /).slice(-1)[0])}</span><u>Make a story from it</u></button>`; }).join(''), 'The sources really do disagree here, which makes for a good story.'),
-  how: () => rowOf('how', 'See how it works', [['characters', '1.2B', 'Make a character', 'Hats, hair, capes, face paint and more'], ['replay', '3.2A', 'Watch a full run', 'Half a minute, start to finish'], ['tools', '2.3C', 'Try all eight tools', 'Check a claim, draw a shot, break a plot'], ['memory', '1.2A', 'What a story remembers', 'Who has what and who knows what'], ['making', '3.2B', 'How one was made', 'Every step, with timings'], ['system', '2.1B', 'What the circles mean', 'Sourced, argued over or made up'], ['file', '3.4A', 'Open a story file', 'One you saved earlier']].map(([g, s, t, d]) => tile(picture(s), t, d, `data-go="${g}"`)).join(''))
+  watch: () => rowOf('watch', 'Watch a story', SHIP.map(safe).join('')),
+  legends: () => rowOf('legends', 'Make your own from a legend', Object.keys(SHORT).map((id, i) => `<button type="button" class="num" data-pack="${id}" aria-label="Make a story from ${esc(SHORT[id][1])}"><i aria-hidden="true">${i + 1}</i><span class="tk">${baked(id, '')}</span></button>`).join('')),
+  argue: () => rowOf('argue', 'Nobody knows for sure', ARGUE.map(([pk, f, t, a], i) => { const c = [['#f3dd6b', '#2a0d1c'], ['#0f5d63', '#fff'], ['#f7a8c9', '#3b1030'], ['#1b35b5', '#fff'], ['#ff7a1c', '#2a0d1c'], ['#4a0a35', '#ffe14a'], ['#fff0d2', '#2a0d1c']][i % 7]; return `<button type="button" class="arg pap" style="background:${c[0]};color:${c[1]}" data-pack="${pk}" data-angle="${esc(a)}"><small>${esc(SHORT[pk][1])}</small><p>${esc(t)}</p><span style="font-size:.9375rem;line-height:1.35">${esc(RI.packs[pk].facts[f].en.split(/(?<=[.?!]) /).slice(-1)[0])}</span><u>Make a story about it</u></button>`; }).join(''), 'The old sources disagree about these. Pick one and make a story out of it.'),
+  how: () => rowOf('how', 'Things to try', [['replay', '3.2A', 'Watch a story being written', 'Takes about half a minute'], ['characters', '1.2B', 'Make a character', 'Pick the hair, clothes, hats and more'], ['tools', '2.3C', 'Test the fact checker', 'Type something false and see what happens'], ['file', '3.4A', 'Open a saved story', 'One you downloaded earlier']].map(([g, s, t, d]) => tile(picture(s), t, d, `data-go="${g}"`)).join(''))
 };
 // Four people this is for. Choosing one sets the defaults and puts the most useful row first.
-const ROLES = { museum: ['Museum', 'Show people what’s true', 'chung', { genre: 'video', audience: 'family', market: 'hk' }, ['argue', 'watch', 'legends', 'how']], studio: ['Film studio', 'Get a script we can shoot', 'cho', { genre: 'drama', audience: 'adult', market: 'uk' }, ['watch', 'legends', 'argue', 'how']], teacher: ['Teacher', 'Tell it to my class', 'yan', { genre: 'picture', audience: 'family', market: 'hk' }, ['legends', 'watch', 'argue', 'how']], look: ['Just looking', 'Show me around', 'hoi', { genre: 'drama', audience: 'teen', market: 'uk' }, ['how', 'watch', 'legends', 'argue']] };
+const ROLES = { museum: ['Museum', 'I want to show what’s true', 'chung', { genre: 'video', audience: 'family', market: 'hk' }, ['argue', 'watch', 'legends', 'how']], studio: ['Film studio', 'I need a script we can film', 'cho', { genre: 'drama', audience: 'adult', market: 'uk' }, ['watch', 'legends', 'argue', 'how']], teacher: ['Teacher', 'I want a story for my class', 'yan', { genre: 'picture', audience: 'family', market: 'hk' }, ['legends', 'watch', 'argue', 'how']], look: ['Just looking', 'I’m having a look around', 'hoi', { genre: 'drama', audience: 'teen', market: 'uk' }, ['watch', 'how', 'legends', 'argue']] };
 let role = store.get('ri.role'); if (!ROLES[role]) role = '';
 const face = (id, bg) => { const c = RI.sample.characters.find(x => x.id === id); return `<span style="background:${bg}">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-62 -226 124 124' : '-72 -310 144 144' })}</span>`; }, FBG = { museum: '#f3dd6b', studio: '#f25aa8', teacher: '#8fc7f2', look: '#ff7a1c' };
 $('#ps').innerHTML = Object.entries(ROLES).map(([k, r]) => `<button type="button" data-role="${k}">${face(r[2], FBG[k])}<b>${r[0]}</b><small>${r[1]}</small></button>`).join('');
-const avatar = () => { const r = role || 'look'; $('#me span').outerHTML = face(ROLES[r][2], FBG[r]); $('#me').setAttribute('aria-label', `${ROLES[r][0]}. Change who is making this`); };
+const avatar = () => { const r = role || 'look'; $('#me span').outerHTML = face(ROLES[r][2], FBG[r]); $('#me').setAttribute('aria-label', `You picked: ${ROLES[r][0]}. Change it`); };
 function whom(on) { $('#whom').hidden = !on; $('#main').inert = $('#hdr').inert = on; document.body.style.overflow = on ? 'hidden' : ''; if (on) $('#ps button').focus(); }
-function pick(k) { const first = !role; role = k; store.set('ri.role', k); avatar(); whom(false); setForm({ ...brief(), ...ROLES[k][3] }); if (!first) toast(`Set up for: ${ROLES[k][0].toLowerCase()}.`); if (view === 'start') rows(); else if (view === 'make') makePage(); $('#me').focus({ preventScroll: true }); }
+function pick(k) { const first = !role; role = k; store.set('ri.role', k); avatar(); whom(false); setForm({ ...brief(), ...ROLES[k][3] }); if (!first) toast(`Changed to: ${ROLES[k][0].toLowerCase()}.`); if (view === 'start') rows(); else if (view === 'make') makePage(); $('#me').focus({ preventScroll: true }); }
 $('#ps').onclick = e => { const b = e.target.closest('[data-role]'); if (b) pick(b.dataset.role); }; $('#me').onclick = () => whom(true);
 $('#whom').onkeydown = e => { if (e.key === 'Escape') pick(role || 'look'); if (e.key === 'Tab') { const f = $$('#ps button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } };
 function rows() { $('#rows').innerHTML = ROWS.mine() + (ROLES[role] || ROLES.look)[4].map(k => ROWS[k]()).join(''); }
@@ -218,17 +218,17 @@ let castPick = [];
 const brief = () => { const v = n => ($(`[name=${n}]:checked`) || {}).value; return { cast: castPick, pack: v('pack'), own: $('#f-own').value.trim(), notes: $('#notes').value.trim(), genre: v('genre'), audience: v('audience'), market: v('market'), angle: $('#f-angle').value.trim() }; };
 const preset = (pack, angle) => { setForm({ ...brief(), pack }); $('#f-angle').value = angle || ''; store.set('ri.brief', brief()); location.hash = 'make'; };
 const argued = fs => fs.filter(f => f.s === 'conflict' || f.s === 'settled').length;
-function castRow() { castPick = castPick.filter(id => chars.some(c => c.id === id)); $('#mycast').innerHTML = chars.map(c => `<button type="button" class="pk" data-cast="${esc(c.id)}" aria-pressed="${castPick.includes(c.id)}"><span class="pv">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-56 -262 112 112' : '-74 -350 148 148' })}</span><b>${esc(c.en)}</b></button>`).join('') + '<a class="pk new" href="#characters"><span class="pv">+</span><b>Make one</b></a>'; $('#castsay').textContent = castPick.length ? `${castPick.map(id => chars.find(c => c.id === id).en).join(', ')} will be in it, looking exactly as you made them.` : chars.length ? 'Pick up to 3, or leave it to the writer.' : 'Leave it to the writer, or make your own.'; }
+function castRow() { castPick = castPick.filter(id => chars.some(c => c.id === id)); $('#mycast').innerHTML = chars.map(c => `<button type="button" class="pk" data-cast="${esc(c.id)}" aria-pressed="${castPick.includes(c.id)}"><span class="pv">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-56 -262 112 112' : '-74 -350 148 148' })}</span><b>${esc(c.en)}</b></button>`).join('') + '<a class="pk new" href="#characters"><span class="pv">+</span><b>Make one</b></a>'; $('#castsay').textContent = castPick.length ? `${castPick.map(id => chars.find(c => c.id === id).en).join(', ')} will be in it, looking exactly as you made them.` : chars.length ? 'Pick up to 3, or leave it to the writer.' : 'Leave this empty and the AI will choose, or make your own.'; }
 $('#mycast').onclick = e => { const b = e.target.closest('[data-cast]'); if (!b) return; const id = b.dataset.cast; if (castPick.includes(id)) castPick = castPick.filter(x => x !== id); else if (castPick.length < 3) castPick.push(id); else { $('#castsay').textContent = 'Three is the most. Take one out first.'; return; } store.set('ri.brief', brief()); castRow(); $(`[data-cast="${id}"]`).focus({ preventScroll: true }); };
 function makePage() {
   const b = brief(), k = RI.packs[b.pack], g = RI.genres[b.genre], m = RI.markets[b.market], fs = k ? Object.values(k.facts) : []; room(ROOM[b.pack]); $('#ownrow').hidden = !!k; $('#runnote').textContent = '';
-  $('#todo').innerHTML = [k ? `Read ${fs.length} facts from ${Object.keys(k.sources).length} sources. ${argued(fs) || 'None'} ${argued(fs) === 1 ? 'is' : 'are'} argued over.` : 'Search the web for sources, or use the notes you paste in.', 'Choose the characters, the rules and the heart of the story.', `Write ${g.parts === 1 ? 'it' : many(g.parts, g.unit.toLowerCase())} in Chinese, English and Portuguese.`, 'Check every line, the plot and the translations.', 'Send anything wrong back to be fixed.', `Draw every shot, check the rules for ${esc(m.en === 'United Kingdom' ? 'the UK' : m.en === 'United States' ? 'the US' : m.en)} and pack the files.`].map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('');
+  $('#todo').innerHTML = [k ? `We read ${fs.length} facts from ${Object.keys(k.sources).length} sources.` : 'We search the web for facts, or use the notes you paste in.', `The AI writes ${g.parts === 1 ? 'it' : many(g.parts, g.unit.toLowerCase())} in Chinese, English and Portuguese.`, 'We check every line and send mistakes back to be fixed.', `We draw the pictures and look for anything that could be a problem in ${esc(m.en === 'United Kingdom' ? 'the UK' : m.en === 'United States' ? 'the US' : m.en)}.`].map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('');
   castRow(); $('#ideas').innerHTML = (ANGLES[b.pack] || []).map(a => `<button type="button" data-idea="${esc(a)}">${esc(a)}</button>`).join('');
   if (opened !== b.pack || !$('#ppic .lay')) { opened = b.pack; const [s, c] = scene0(b.pack); wet($('#ppic'), s.stage); lay($('#ppic'), RI.stage.frame(s, c, { aspect: '16:9' })); }
 }
 $('#ideas').onclick = e => { const b = e.target.closest('[data-idea]'); if (b) { $('#f-angle').value = b.dataset.idea; store.set('ri.brief', brief()); $('#f-angle').focus(); } };
 function system() {
-  const s = RI.sample, ln = (a, b, d) => s.episodes[a].scenes[b].lines[d], M = [['a', 'Sourced', 'The sources agree on it. Someone should still read them. The files call this “attested”.', ln(2, 1, 0)], ['d', 'Argued over', 'The sources disagree, or only one says so. Tell it, but don’t claim it. The files call this “disputed”.', ln(0, 1, 0)], ['i', 'Made up', 'Somebody imagined it, so somebody may own it. Get the rights checked before you license it. The files call this “invented”.', ln(2, 2, 3)]];
+  const s = RI.sample, ln = (a, b, d) => s.episodes[a].scenes[b].lines[d], M = [['a', 'From a source', 'The sources we have agree on this. You should still read them yourself. (In the files you download, this is called “attested”.)', ln(2, 1, 0)], ['d', 'Argued over', 'The sources disagree, or only one of them says it. You can use it in a story, but don’t present it as fact. (In the files, “disputed”.)', ln(0, 1, 0)], ['i', 'Made up', 'The writer invented this for the story. It isn’t history, and somebody may own it. (In the files, “invented”.)', ln(2, 2, 3)]];
   $('#marks').innerHTML = M.map(([m, n, d, l]) => `<div class="row mrk">${mk(m)}<div><h3>${n}</h3><p style="margin-top:4px">${d}</p></div><div><q><span lang="zh">${esc(l.zh)}</span><span>${esc(l.en)}</span></q><p class="n">${l.note ? esc(l.note) : 'Cho is our character, so this line belongs to the writer.'}</p></div></div>`).join('');
 }
 $('#file').onchange = async e => {
@@ -244,9 +244,11 @@ $('#file').onchange = async e => {
       }
     }
     if(!Object.hasOwn(RI.markets,j.market) || !Object.hasOwn(RI.genres,j.genre) || !Object.hasOwn(RI.audiences,j.audience)) throw 0;
+    for(const k of ['commission','feedback','visualChecks']) if(j[k] && (typeof j[k]!=='object'||Array.isArray(j[k])))delete j[k];
+    if(j.commission?.records && (typeof j.commission.records!=='object'||Array.isArray(j.commission.records)))delete j.commission.records;
     const { project: q } = RI.normalise(j);
     if(!q.episodes.every(e=>e.scenes.length && e.scenes.every(s=>s.lines.length && s.shots.length)))throw 0; if (!RI.timeline(q).length) throw 0; q.edits = (Array.isArray(j.edits) ? j.edits : []).map(x => ({ at: String(x.at), line: String(x.line), what: String(x.what) })); q.id = 'file-' + Date.now().toString(36); open(q); const ok = save(); location.hash = 'film'; if (!ok) flash.msg = FULL; }
-  catch { $('#shelfnote').textContent = 'That is not a Red Inkstone project file. Look for the .json you saved from Files.'; }
+  catch { $('#shelfnote').textContent = 'That isn’t a Red Inkstone story. Look for the .json file you downloaded from Share.'; }
 };
 const projects = () => { $('#story').textContent = p.title.en; };
 
@@ -255,10 +257,10 @@ const srcLinks = cites => { const k = RI.packOf(p), ids = [...new Set(cites.flat
 const short = s => ({ 'HKSAR Government': 'ICH Office', 'The Education University of Hong Kong': 'EdUHK', 'CUHK Department of English': 'CUHK', 'Cathay, interviews with the troupe': 'Cathay', 'Hong Kong Free Press / AFP': 'HKFP', 'The Young Reporter, HKBU': 'HKBU', 'Marie Claire Taiwan': 'Marie Claire', 'CUHK Institute of Chinese Studies': 'CUHK', 'Education Bureau, HKSAR': 'EDB' }[s] || s);
 let nowScene = '', eye = null;
 function summary(ab) {
-  const F = [['logline', 'Summary'], ['spirit', 'Core idea']];
-  $('#about2').innerHTML = `<details ${ab.length ? 'open' : ''}><summary>Summary and core idea</summary>${ab.map(i => `<p class="bug">${esc(i.msg)} ${esc(i.fix || '')}</p>`).join('')}${F.map(([k, n]) => `<label>${n}<textarea rows="2" data-sum="${k}" class="${cls(lang)}">${esc(L(p[k] || {}))}</textarea></label>`).join('')}</details>`;
+  const F = [['logline', 'Summary'], ['spirit', 'Main idea']];
+  $('#about2').innerHTML = `<details ${ab.length ? 'open' : ''}><summary>Edit the summary and main idea</summary>${ab.map(i => `<p class="bug">${esc(i.msg)} ${esc(i.fix || '')}</p>`).join('')}${F.map(([k, n]) => `<label>${n}<textarea rows="2" data-sum="${k}" class="${cls(lang)}">${esc(L(p[k] || {}))}</textarea></label>`).join('')}</details>`;
 }
-$('#about2').onchange = e => { const k = e.target.dataset.sum, v = e.target.value.trim(); if (!k || !v || v === L(p[k] || {})) return; push(); const old = L(p[k] || {}); p[k] = { ...p[k], [lang]: v }; log(k === 'logline' ? 'summary' : 'core idea', `${LANG[lang]} rewritten from “${old}” to “${v}”`); save(); script(); checked(); };
+$('#about2').onchange = e => { const k = e.target.dataset.sum, v = e.target.value.trim(); if (!k || !v || v === L(p[k] || {})) return; push(); const old = L(p[k] || {}); p[k] = { ...p[k], [lang]: v }; log(k === 'logline' ? 'summary' : 'main idea', `${LANG[lang]} rewritten from “${old}” to “${v}”`); save(); script(); checked(); };
 function selectScene(id, reveal) {
   const picker = $('#scope');
   if (sceneId !== id) revising?.abort();
@@ -268,7 +270,7 @@ function selectScene(id, reveal) {
   for (const button of buttons) {
     const selected = button.dataset.scene === sceneId;
     button.setAttribute('aria-pressed', String(selected));
-    button.textContent = (selected ? 'Selected ' : 'Select ') + button.dataset.scene;
+    button.textContent = selected ? 'Changing this scene' : 'Change this scene';
   }
   const section = buttons.find(b => b.dataset.scene === sceneId)?.closest('.scene');
   if (section) {
@@ -283,22 +285,22 @@ function script() {
   room(FIELD[(ep - 1) % 4]); projects(); $('#se').textContent = L(e.title); $('#se').className = cls(lang);
   $('#key').innerHTML = ['a', 'd', 'i'].map(m => `<span>${mk(m)}${r.count[m]} ${MK[m].toLowerCase()}</span>`).join('');
   seg($('#eps'), Object.fromEntries(p.episodes.map(x => [x.n, `${unit()} ${x.n}`])), ep, k => { ep = +k; sceneId = ''; editing = null; script(); scrollTo(0, 0); }); $('#eps').hidden = p.episodes.length < 2;
-  const ab = RI.about(p), sum = ab.length ? (bad ? 'So does the summary.' : 'The summary needs attention.') : '';
-  $('#status').textContent = flash.msg || (bad || sum ? [bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} attention.` : '', sum].filter(Boolean).join(' ') : 'Nothing flagged. Read the sources before you publish.'); $('#status').style.color = (bad || sum) && !flash.msg ? 'var(--proof)' : '';
+  const ab = RI.about(p), sum = ab.length ? (bad ? 'So does the summary.' : 'The summary needs fixing.') : '';
+  $('#status').textContent = flash.msg || (bad || sum ? [bad ? `${bad} line${bad > 1 ? 's' : ''} need${bad > 1 ? '' : 's'} fixing.` : '', sum].filter(Boolean).join(' ') : 'We didn’t find any mistakes. Read the sources yourself before you publish.'); $('#status').style.color = (bad || sum) && !flash.msg ? 'var(--proof)' : '';
   summary(ab);
   $('#scope').replaceChildren(new Option('All scenes', ''), ...e.scenes.map((s,i) => {
     const id = `${ep}.${i+1}`;
-    return new Option(`${id} · ${L(s.place)}`, id);
+    return new Option(`Scene ${id}: ${L(s.place)}`, id);
   }));
   $('#ask').placeholder = innerWidth < 540 ? 'Ask for a change' : isSample() ? 'Make it stormy. Give Cho a yellow coat.' : 'Change the words, weather or clothes';
   $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
   $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><div class="sceneHead"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2><button class="scenePick" type="button" data-scene="${ep}.${si+1}"></button></div>` + s.lines.map((l, li) => {
     const id = `${e.n}.${si + 1}.${li + 1}`, b = iss[id], who = l.t === 'd' ? RI.nameOf(p, l.who, lang) : '', src = srcLinks(l.cite || []);
     const evidence = (l.cite||[]).map(key=>RI.packOf(p).facts[key]).filter(Boolean)
-      .map(f=>'<p><b>'+esc(f.s)+'</b> · '+esc(f.en)+'</p>').join('');
-    const evidencePanel=evidence?'<details class="evidence"><summary>Check evidence</summary>'+evidence+'</details>':'';
-    const note = b ? b.map(x => `<p class="bug">${esc(RI.plain(x.msg))}${x.fix ? ` ${esc(RI.plain(x.fix))}` : ''}</p>`).join('') : `${l.note ? `<p>${esc(l.note)}</p>` : ''}${src ? `<p>${l.p === 'd' ? 'See' : 'From'} ${src}</p>` : ''}`;
-    return `<div class="ln ${b ? 'bad' : ''}" id="l-${id}" data-s="${si}" data-l="${li}"><button class="mark" data-mark="${id}" title="${MK[l.p]}. Change mark" aria-label="${MK[l.p]}. Change mark">${mk(l.p)}</button><div class="body">${who ? `<span class="who ${cls(lang)}">${esc(who)}</span>` : ''}${editing === id ? `<label class="sr" for="edt">Edit line</label><textarea id="edt" class="${cls(lang)}">${esc(L(l))}</textarea><label class="spk">Speaker <select id="edw"><option value="">Nobody, this is action</option>${p.characters.map(c => `<option value="${esc(c.id)}" ${l.t === 'd' && l.who === c.id ? 'selected' : ''}>${esc(RI.nameOf(p, c.id, 'en'))}</option>`).join('')}</select></label><div style="display:flex;gap:18px;margin-top:8px"><button type="button" class="btn sm" data-save="${id}">Save</button><button class="txt" data-cancel>Cancel</button></div>` : `<p class="t ${cls(lang)} ${l.t === 'a' ? 'act' : ''}" ${lang !== 'en' ? `lang="${lang === 'zh' ? 'zh-HK' : 'pt'}"` : ''}>${esc(L(l))}</p>`}</div><div class="note">${note}${evidencePanel}</div>${editing === id ? '' : `<button class="txt ed" data-edit="${id}">Edit</button>`}</div>`;
+      .map(f=>'<p><b>'+esc((FS[f.s]||['','Source'])[1])+'.</b> '+esc(f.en)+'</p>').join('');
+    const evidencePanel=evidence?'<details class="evidence"><summary>What the sources say</summary>'+evidence+'</details>':'';
+    const note = b ? b.map(x => `<p class="bug">${esc(RI.plain(x.msg))}${x.fix ? ` ${esc(RI.plain(x.fix))}` : ''}</p>`).join('') : `${l.note ? `<p>${esc(l.note)}</p>` : ''}${src ? `<p>${l.p === 'd' ? 'Compare' : 'From'} ${src}</p>` : ''}`;
+    return `<div class="ln ${b ? 'bad' : ''}" id="l-${id}" data-s="${si}" data-l="${li}"><button class="mark" data-mark="${id}" title="${MK[l.p]}. Click to change" aria-label="${MK[l.p]}. Click to change">${mk(l.p)}</button><div class="body">${who ? `<span class="who ${cls(lang)}">${esc(who)}</span>` : ''}${editing === id ? `<label class="sr" for="edt">Edit line</label><textarea id="edt" class="${cls(lang)}">${esc(L(l))}</textarea><label class="spk">Speaker <select id="edw"><option value="">Nobody, it’s an action</option>${p.characters.map(c => `<option value="${esc(c.id)}" ${l.t === 'd' && l.who === c.id ? 'selected' : ''}>${esc(RI.nameOf(p, c.id, 'en'))}</option>`).join('')}</select></label><div style="display:flex;gap:18px;margin-top:8px"><button type="button" class="btn sm" data-save="${id}">Save</button><button class="txt" data-cancel>Cancel</button></div>` : `<p class="t ${cls(lang)} ${l.t === 'a' ? 'act' : ''}" ${lang !== 'en' ? `lang="${lang === 'zh' ? 'zh-HK' : 'pt'}"` : ''}>${esc(L(l))}</p>`}</div><div class="note">${note}${evidencePanel}</div>${editing === id ? '' : `<button class="txt ed" data-edit="${id}">Edit</button>`}</div>`;
   }).join('') + '</section>').join('');
   flash = {}; selectScene(sceneId, false); watch();
 }
@@ -325,35 +327,35 @@ $('#lines').onclick = e => {
   else if (d.save) { const v = $('#edt').value.trim(), w = $('#edw').value, was = find(d.save).l, text = v && v !== L(was), who = w !== (was.t === 'd' ? was.who : ''); if (text || who) { push(); const x = find(d.save); if (text) { log(d.save, `${LANG[lang]} rewritten from “${L(x.l)}” to “${v}”`); x.l[lang] = v; } if (who) { x.l.t = w ? 'd' : 'a'; if (w) { x.l.who = w; if (x.s && x.s.cast && !x.s.cast.includes(w)) x.s.cast.push(w); } else delete x.l.who; log(d.save, w ? `Speaker set to ${RI.nameOf(p, w, 'en')}` : 'Changed from speech to action'); } save(); editing = null; script(); checked(); } else { editing = null; script(); } }
   else if (d.mark) { const x = find(d.mark), n = { a: 'd', d: 'i', i: 'a' }[x.l.p]; push(); log(d.mark, `Mark changed from ${MK[x.l.p].toLowerCase()} to ${MK[n].toLowerCase()}`); x.l.p = n; save(); flash.msg = `Line ${d.mark} is now ${MK[n].toLowerCase()}.`; script(); checked(); const m = $(`[data-mark="${d.mark}"]`); m && m.focus({ preventScroll: true }); }
 };
-$('#undo').onclick = () => { p = undo.pop(); save(); editing = null; script(); you('Undid the last change'); checked(); };
+$('#undo').onclick = () => { const {feedback,commission,visualChecks}=p; p = undo.pop(); Object.assign(p,{feedback,commission,visualChecks}); save(); editing = null; script(); you('Undid the last change'); checked(); };
 // Four realistic mistakes: a unit slip from real press coverage, a contested count, a broken custom, an anachronism
 $('#plant').onclick = () => {
   push(); ep = 3; sceneId = ''; editing = null; const q = p.episodes[2].scenes; Object.assign(q[1].lines[0], { en: 'A 67-foot dragon, planted with 72,000 sticks of incense, catches light one point at a time.', zh: '六十七呎長的火龍，插滿七萬二千枝香，一點一點亮起。', pt: 'Um dragão de 67 pés, cravado com 72.000 paus de incenso, acende-se ponto a ponto.', cite: ['length', 'incense'], p: 'a' });
   Object.assign(q[1].lines[3], { zh: '阿草抬起火龍，咬着手電筒。', en: 'Cho carries the dragon, a flashlight between her teeth.', pt: 'Cho carrega o dragão, com uma lanterna elétrica entre os dentes.' }); script(); const n = Object.values(issues()).flat().length; you('Planted four mistakes in two lines'); checked();
-  $('#status').textContent = `You planted 4 mistakes in 2 lines. The checks raised ${n} flags. Press Undo to put it back.`; $('#status').style.color = 'var(--proof)'; $('#l-3\\.2\\.1').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  $('#status').textContent = `We added 4 mistakes to 2 lines, and the checks spotted ${n} problems. Press Undo to put it back.`; $('#status').style.color = 'var(--proof)'; $('#l-3\\.2\\.1').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 };
-const NOPE = () => window.claude && claude.standalone ? 'No writing model is connected. Stop the server, run “npm run setup”, then start it again. Every finished story works without one.' : 'Live writing needs a signed-in Claude viewer, which this view doesn’t have. Every finished story works in full.';
-const errText = e => ({ rate_limited: `${AI()} is busy or your usage limit is reached. Wait a little, then try again.`, not_granted: 'Permission to use Claude was declined. Press the button again to allow it.' }[e && e.code] || (e && e.message) || 'The run stopped. Try again.');
+const NOPE = () => window.claude && claude.standalone ? 'No AI is connected, so we can’t write anything new. You can still watch and edit every story. (If you run the server: stop it, run “npm run setup”, then start it again.)' : 'You need to be signed in to write something new. You can still watch and edit every story here.';
+const errText = e => ({ rate_limited: `${AI()} is busy, or you’ve reached your limit. Wait a few minutes and try again.`, not_granted: 'You said no to using the AI. Press the button again if you change your mind.' }[e && e.code] || (e && e.message) || 'Something went wrong. Please try again.');
 let revising=null;
 function compareEdits(r,request,baseline) {
   const dialog=$('#compare'), byId=new Map(RI.allLines(r.project).map(x=>[x.id,x.l]));
   const checks=[...RI.verify(r.project),...RI.consistency(r.project).issues,...RI.form(r.project).issues];
   const T0=RI.timeline(p), T1=RI.timeline(r.project), c0=cast(p), c1=cast(r.project), shot=(T,c,id)=>RI.stage.frame(T.find(x=>x.id===id).shot,c,{aspect:'16:9'});
-  $('#compareTitle').textContent='Review '+many(r.changed.length+r.drawn.length,'change');
+  $('#compareTitle').textContent='Do you like '+(r.changed.length+r.drawn.length===1?'this change?':'these '+(r.changed.length+r.drawn.length)+' changes?');
   $('#reply').textContent=r.reply;
   $('#diff').innerHTML=r.drawn.map(d=>'<article><small>'+esc(d.label)+'</small><div class="two"><figure><div class="fr pap">'+shot(T0,c0,d.shot)+'</div><figcaption>Before</figcaption></figure><figure><div class="fr pap">'+shot(T1,c1,d.shot)+'</div><figcaption>After</figcaption></figure></div></article>').join('')+r.changed.map(id=>{
     const old=find(id).l, next=byId.get(id);
     const lines=l=>'<p class="old">'+esc(L(old,l))+'</p><p class="new">'+esc(L(next,l))+'</p>';
-    return '<article><small>Line '+esc(id)+' · '+MK[old.p]+' → '+MK[next.p]+'</small>'+lines(lang)+
+    return '<article><small>Line '+esc(id)+(old.p===next.p?'':'. Was “'+MK[old.p].toLowerCase()+'”, now “'+MK[next.p].toLowerCase()+'”')+'</small>'+lines(lang)+
       '<details><summary>Other languages</summary>'+Object.keys(LANG).filter(l=>l!==lang).map(l=>lines(l)).join('')+'</details>'+
       checks.filter(x=>x.line===id).map(x=>'<p class="warn">'+esc(RI.plain(x.msg))+'</p>').join('')+'</article>';
   }).join('');
   $('#discard').onclick=()=>dialog.close();
   $('#applyChanges').onclick=()=>{
     dialog.close();
-    if(JSON.stringify(p)!==baseline) { $('#status').textContent='The story changed. Request a new revision.';return; }
-    push(); p=r.project; log(r.changed.join(', ')||'pictures',AI()+' revision · '+request);
-    flash.msg=[r.changed.length&&many(r.changed.length,'line')+' changed',r.drawn.length&&many(r.drawn.length,'picture change')+' made'].filter(Boolean).join(', ')+'. Use Undo to revert.';
+    if(JSON.stringify(p)!==baseline) { $('#status').textContent='You changed the story while we were working. Please ask again.';return; }
+    push(); p=r.project; log(r.changed.join(', ')||'pictures','Changed by '+AI()+' because you asked: '+request);
+    flash.msg=[r.changed.length&&many(r.changed.length,'line')+' changed',r.drawn.length&&many(r.drawn.length,'picture change')+' made'].filter(Boolean).join(', ')+'. Press Undo to go back.';
     if(r.drawn.length)tell({who:'code',tool:'guofeng_draw',state:'ok',text:'Drew the pictures again: '+r.drawn.map(d=>d.label).join('. ')+'.'});
     save(); $('#ask').value=''; editing=null; script(); checked();
     const first=r.changed[0]||r.drawn.map(d=>d.line||d.shot.replace(/[A-Z]$/,'.1'))[0]; if(first)document.getElementById('l-'+first)?.scrollIntoView({block:'center'});
@@ -369,21 +371,21 @@ $('#askf').onsubmit=async e=>{
   const baseline=JSON.stringify(p), part=ep, target=sceneId;
   const ctrl=revising=new AbortController(), told=tell({who:'ai',by:AI(),text:`Asked for a change: “${request}”`}), t1=performance.now();
   $('#askb').textContent='Cancel';$('#ask').readOnly=true;
-  $('#status').textContent=AI()+' is drafting changes…';
+  $('#status').textContent=AI()+' is working on it…';
   try {
     const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal, target);
     told({ms:performance.now()-t1,detail:[r.reply,...r.drawn.map(d=>d.label),...r.changed.map(id=>'Line '+id+' would change')]});
     if(ctrl.signal.aborted || view!=='script')return;
-    if(JSON.stringify(p)!==baseline || part!==ep){$('#status').textContent='The script changed. Request a new revision.';return;}
-    if(!r.changed.length&&!r.drawn.length){$('#status').textContent=r.reply||'No changes suggested.';return;}
-    $('#status').textContent='Original script kept until you apply changes.';
+    if(JSON.stringify(p)!==baseline || part!==ep){$('#status').textContent='You changed the script while we were working. Please ask again.';return;}
+    if(!r.changed.length&&!r.drawn.length){$('#status').textContent=r.reply||'The AI didn’t suggest any changes.';return;}
+    $('#status').textContent='Nothing has changed yet. Pick a version first.';
     compareEdits(r,request,baseline);
-  } catch(x) { told({state:'bad',ms:performance.now()-t1,detail:[errText(x)]}); $('#status').textContent=ctrl.signal.aborted?'Revision cancelled.':errText(x); }
-  finally { revising=null; $('#askb').textContent='Revise';$('#ask').readOnly=false; }
+  } catch(x) { told({state:'bad',ms:performance.now()-t1,detail:[errText(x)]}); $('#status').textContent=ctrl.signal.aborted?'Cancelled. Nothing changed.':errText(x); }
+  finally { revising=null; $('#askb').textContent='Change it';$('#ask').readOnly=false; }
 };
 
 /* ---------- the control room: watch it being made ---------- */
-const STEPS = [['look', 'Look it up', 'Reading the sources'], ['world', 'Choose the cast', 'Choosing the characters'], ['write', 'Write', 'Writing'], ['check', 'Check', 'Checking every line'], ['repair', 'Fix', 'Fixing what failed'], ['draw', 'Draw', 'Drawing the film'], ['review', 'Review', 'Checking rules and rights'], ['pack', 'Pack', 'Packing the files']];
+const STEPS = [['look', 'Look up facts', 'Reading the sources'], ['world', 'Characters', 'Choosing the characters'], ['write', 'Write', 'Writing'], ['check', 'Check', 'Checking every line'], ['repair', 'Fix', 'Fixing mistakes'], ['draw', 'Draw', 'Drawing the pictures'], ['review', 'Look for problems', 'Checking it’s OK to show'], ['pack', 'Finish', 'Getting the files ready']];
 let rushT = 0, lastDraft = null, runLog = [], clockT = 0, t00 = 0, fast = false; const rushStop = () => { clearInterval(rushT); $('#rush').textContent = ''; };
 const draftOf = d => { try { return RI.normalise(clone(d)).project; } catch { return null; } };
 // Show each finished part while the next one is being written
@@ -393,7 +395,7 @@ function rushes(draft) {
   const R = RI.timeline(q).filter(x => x.ep.n === n); if (!R.length) return; let i = 0;
   const next = () => { const x = R[i++ % R.length], l = x.lines.find(l => l.t === 'd') || x.lines[0]; paint($('#rpic'), x.shot, c, false, .06, '16:9'); $('#rush').textContent = l ? (l.who ? RI.nameOf(q, l.who, 'en') + ': ' : '') + l.en : ''; }; clearInterval(rushT); next(); rushT = setInterval(next, 3600);
 }
-const counts = (log, draft) => { const s = (f, k) => log.reduce((a, e) => a + (f(e) ? k ? +e[k] || 0 : 1 : 0), 0); return [['Facts read', s(e => e.facts, 'facts')], ['Lines written', draft ? draft.episodes.reduce((a, e) => a + e.scenes.reduce((b, c) => b + c.lines.length, 0), 0) : 0], ['Checks run', s(e => e.found !== undefined)], ['Drafts sent back', s(e => e.state === 'back')], ['Things fixed', s(e => e.fixed, 'fixed')], ['Times we asked the AI', s(e => e.who === 'ai')]]; };
+const counts = (log, draft) => { const s = (f, k) => log.reduce((a, e) => a + (f(e) ? k ? +e[k] || 0 : 1 : 0), 0); return [['Facts read', s(e => e.facts, 'facts')], ['Lines written', draft ? draft.episodes.reduce((a, e) => a + e.scenes.reduce((b, c) => b + c.lines.length, 0), 0) : 0], ['Checks run', s(e => e.found !== undefined)], ['Drafts sent back', s(e => e.state === 'back')], ['Things fixed', s(e => e.fixed, 'fixed')], ['Times we used the AI', s(e => e.who === 'ai')]]; };
 const tiles = c => c.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('');
 function runView() { if (!job) { history.replaceState(null, '', '#make'); return route(); } show('run'); room(ROOM[job.pack] || ROOM.web); if (lastDraft && job.state !== 'stopped') rushes(lastDraft); }
 $('#brief').onsubmit = e => { e.preventDefault(); write(brief()); };
@@ -446,7 +448,7 @@ async function go(sample, b, progress, replay) {
     const id = replay && !fork ? RI.geminiSample.id : out.id;
     if (fork) {
       out.title.en += ' (replay)';
-      out.writer = { provider:'Replay', source:'Saved Gemini draft with editorial corrections' };
+      out.writer = { provider:'Replay', source:'Saved Gemini draft, corrected later' };
     }
     store.set('ri.tr.' + id, runLog.map(({ who, tool, by, text, state, ms, detail, facts, found, fixed }) => ({ who, tool, by, text, state, ms: ms && +ms.toFixed(1), detail: (detail || []).slice(0, 8), facts, found, fixed }))); traces[id] = runLog.slice();
     if (!replay || fork) { mine.unshift(clone(out)); if (!store.set('ri.lib', mine)) { flash.msg = FULL; toast(FULL, true); } }
@@ -471,11 +473,11 @@ $('#stop').onclick = () => {
 const secs = () => T.reduce((a, x) => a + x.dur, 0), span = s => `${Math.floor(s / 60) ? Math.floor(s / 60) + ' min ' : ''}${s % 60 ? s % 60 + ' s' : ''}`.trim();
 function film() {
   T = RI.timeline(p); const c = cast(), con = RI.consistency(p); room(ROOM[p.pack] || ROOM.web); projects();
-  $('#fz').textContent = p.title.zh; $('#fe').textContent = p.title.en; $('#fl').textContent = p.logline.en; $('#fm').innerHTML = metaOf(p).map(x => `<span>${esc(x)}</span>`).join(''); $('#fnew').textContent = flash.msg || (flash.fresh ? 'Just written, and kept with your stories.' : p.id === RI.geminiSample.id ? 'Gemini wrote the first draft. It was edited afterwards, with AI help.' : ''); flash = {}; trail($('#fpic'), p); $('#more').innerHTML = rowOf('more', 'Watch something else', [...mine, ...SHIP].filter(x => x.id !== p.id).map(safe).join(''));
-  $('#grid').innerHTML = p.episodes.map(e => { const i0 = T.findIndex(x => x.ep === e); return `<div class="eprow"><h2>${e.n}. ${esc(e.title.en)}<small>${span(T.filter(x => x.ep === e).reduce((a, x) => a + x.dur, 0))}</small></h2><div class="strip"><button class="t" data-shot="${i0}" aria-label="Play ${unit().toLowerCase()} ${e.n}"><span class="tk${pap()}">${epTicket(e)}</span></button>${T.map((x, i) => x.ep !== e ? '' : `<button data-shot="${i}" aria-label="Play from shot ${x.id}"><div class="fr pap">${RI.stage.frame(x.shot, c, { aspect: '16:9' })}</div><p>${esc(x.shot.alt)}.</p><p>${x.id}, ${x.shot.size}, ${x.dur} s</p></button>`).join('')}</div></div>`; }).join('');
+  $('#fz').textContent = p.title.zh; $('#fe').textContent = p.title.en; $('#fl').textContent = p.logline.en; $('#fm').innerHTML = metaOf(p).map(x => `<span>${esc(x)}</span>`).join(''); $('#fnew').textContent = flash.msg || (flash.fresh ? 'Just written, and kept with your stories.' : p.id === RI.geminiSample.id ? 'Gemini wrote the first draft. It was edited afterwards, with AI help.' : ''); flash = {}; trail($('#fpic'), p); $('#more').innerHTML = rowOf('more', 'Watch another story', [...mine, ...SHIP].filter(x => x.id !== p.id).map(safe).join(''));
+  $('#grid').innerHTML = p.episodes.map(e => { const i0 = T.findIndex(x => x.ep === e); return `<div class="eprow"><h2>${e.n}. ${esc(e.title.en)}<small>${span(T.filter(x => x.ep === e).reduce((a, x) => a + x.dur, 0))}</small></h2><div class="strip"><button class="t" data-shot="${i0}" aria-label="Play ${unit().toLowerCase()} ${e.n}"><span class="tk${pap()}">${epTicket(e)}</span></button>${T.map((x, i) => x.ep !== e ? '' : `<button data-shot="${i}" aria-label="Play from shot ${x.id}"><div class="fr pap">${RI.stage.frame(x.shot, c, { aspect: '16:9' })}</div><p>${esc(x.shot.alt)}.</p><p>${RI.review.SIZE[x.shot.size] || "Wide"}, ${x.dur} seconds</p></button>`).join('')}</div></div>`; }).join('');
   const look = p.characters.filter(c => c.look), hold = { cho: ['hold', 'grass', 'joy'], hoi: ['hold', 'stick', 'calm'], chung: ['think', '', 'calm'], yan: ['drum', 'sticks', 'joy'] }, CT = [['#f3dd6b', '#0f7a57', '#fff6e0'], ['#f25aa8', '#1a2a80', '#ffe92e'], ['#ff7a1c', '#5a1147', '#ffd0e2'], ['#8fc7f2', '#c01d0c', '#fff6e0'], ['#9ad8c8', '#1b35b5', '#ffe14a'], ['#c79be8', '#0d5a50', '#ffe14a']];
   $('#cast').innerHTML = look.map((c, i) => { const h = hold[c.id] || ['stand', '', 'calm'], q = CT[i % 6]; return `<article class="ct pap" style="background:${q[0]}"><div class="pic">${RI.stage.portrait(c, { pose: h[0], hold: h[1], mood: h[2], box: c.age < 14 ? '-122 -282 244 298' : '-160 -374 320 390' })}</div><div class="nm" style="background:${q[1]};color:${q[2]}"><b lang="zh">${esc(c.zh)}</b><span>${esc(c.en)}</span></div><div class="st">${esc(c.role)}</div><button type="button" class="lk" data-look="${esc(c.id)}">Change their look</button></article>`; }).join('');
-  $('#cons').textContent = `Each person is drawn once and reused in all ${con.shots} shots, so a face or costume can’t change between scenes.${con.issues.length ? ` ${con.issues.length} continuity problem${con.issues.length > 1 ? 's are' : ' is'} open in the script.` : ''} ${con.events ? `${many(con.events, 'story event')} replayed in order, so nobody uses what they lost or knows what they were never told.` : ''}${con.open.length ? ` Still open at the end: ${con.open.map(o => o.thread).join(', ')}.` : ''}`;
+  $('#cons').textContent = `We draw each character once and use the same drawing in all ${con.shots} pictures, so nobody’s face or clothes change by accident.${con.issues.length ? ` ${many(con.issues.length, 'thing')} in the plot ${con.issues.length > 1 ? 'don’t' : 'doesn’t'} add up yet. See Checks.` : ''} ${con.open.length ? ` Still open at the end: ${con.open.map(o => o.thread).join(', ')}.` : ''}`;
 }
 $('#cast').onclick = e => { const b = e.target.closest('[data-look]'); if (b) editLook(b.dataset.look); };
 $('#more').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.del) return; if (b.dataset.open) { open(load0(b.dataset.open)); route(); } else $('#rows').onclick(e); };
@@ -530,15 +532,15 @@ addEventListener('keydown', e => { if (th.hidden) return; if (e.key === 'Escape'
 document.addEventListener('visibilitychange', () => { if (document.hidden && !th.hidden && playing) toggle(); });
 
 /* ---------- world ---------- */
-const FS = { agreed: ['a', 'Sources agree'], primary: ['a', 'In the original text'], settled: ['a', 'Settled'], single: ['d', 'One source only'], conflict: ['d', 'Sources disagree'], web: ['d', 'From the web, not reviewed'] };
+const FS = { agreed: ['a', 'Sources agree'], primary: ['a', 'In the original text'], settled: ['a', 'Settled'], single: ['d', 'Only one source'], conflict: ['d', 'Sources disagree'], web: ['d', 'From the web, not checked'] };
 let ff = 'all';
 function world() {
   const k = RI.packOf(p); room(ROOM[p.pack] || ROOM.web);
-  const f = Object.entries(k.facts), ord = { conflict: 0, settled: 1, single: 2, web: 3, agreed: 4, primary: 5 }, n = f.filter(([, x]) => ['conflict', 'settled'].includes(x.s)).length; $('#fh').textContent = n ? `${n} of ${f.length} facts are argued over` : `${f.length} facts behind the story`; $('#fp').textContent = n ? 'Most tools would pick one version and hide the argument. Here the script has to respect it.' : 'Each links to where it came from.';
+  const f = Object.entries(k.facts), ord = { conflict: 0, settled: 1, single: 2, web: 3, agreed: 4, primary: 5 }, n = f.filter(([, x]) => ['conflict', 'settled'].includes(x.s)).length; const lc = RI.rights(p).count; $('#k3').innerHTML = [['a', 'The sources agree on it.'], ['d', 'The sources disagree, or only one says it.'], ['i', 'The writer invented it.']].map(([m, t]) => `<span><b>${mk(m)}${lc[m]} ${MK[m].toLowerCase()}</b>${t}</span>`).join(''); $('#fh').textContent = `The ${f.length} facts we used`; $('#fp').textContent = n ? `The sources argued about ${n} of these, so the script doesn’t present those as certain.` : 'Each one links to where we found it.';
   const FF = { all: 'All', arg: 'Argued over', one: 'One source', ok: 'Agreed' }, pickF = { all: () => 1, arg: s => ['conflict', 'settled'].includes(s), one: s => ['single', 'web'].includes(s), ok: s => ['agreed', 'primary'].includes(s) }; if (!f.some(([, x]) => pickF[ff](x.s))) ff = 'all'; seg($('#ff'), Object.fromEntries(Object.entries(FF).filter(([q]) => f.some(([, x]) => pickF[q](x.s)))), ff, q => { ff = q; world(); });
   $('#facts').innerHTML = f.filter(([, x]) => pickF[ff](x.s)).sort((a, b) => ord[a[1].s] - ord[b[1].s]).map(([id, x]) => { const [m, t] = FS[x.s]; return `<div class="row fact"><span class="st ${m === 'd' || x.s === 'settled' ? 'hot' : ''}">${mk(m)}${t}</span><span>${esc(x.en)}${x.q ? ` <span lang="zh">「${esc(x.q)}」</span>` : ''}${x.s === 'web' ? ` <button class="txt" data-ok="${esc(id)}">I’ve checked this</button>` : ''}</span><span class="src">${srcLinks([id])}</span></div>`; }).join('');
 }
-$('#facts').onclick = e => { const b = e.target.closest('[data-ok]'); if (!b || !p.packData) return; push(); p.packData.facts[b.dataset.ok].s = 'agreed'; log(b.dataset.ok, 'Web source reviewed by a person'); save(); world(); };
+$('#facts').onclick = e => { const b = e.target.closest('[data-ok]'); if (!b || !p.packData) return; push(); p.packData.facts[b.dataset.ok].s = 'agreed'; log(b.dataset.ok, 'You checked this web source'); save(); world(); answers(); };
 
 /* ---------- memory: what the story knows, scene by scene ---------- */
 function memory() {
@@ -550,24 +552,24 @@ function memory() {
     else if (v.thread) put('p:' + v.thread, 'Promise', id, v.k === 'promises' ? `${w} promises` : `${w} keeps it`, v.k === 'keeps' ? 'k' : '', v.k === 'promises' ? 'open' : '');
     else put('w:' + w, 'Person', id, { leaves: 'Leaves', dies: 'Dies', returns: 'Comes back' }[v.k] || v.k, v.k === 'dies' ? 'x' : '', v.k === 'returns' ? '' : v.k === 'dies' ? 'gone' : 'away'); }));
   const rowsM = Object.values(R).sort((a, b) => ['Thing', 'Secret', 'Promise', 'Person'].indexOf(a.kind) - ['Thing', 'Secret', 'Promise', 'Person'].indexOf(b.kind));
-  $('#memst').textContent = `${con.events ? `${many(con.events, 'story event')} replayed across ${many(S.length, 'scene')}. ` : ''}${con.issues.length ? many(con.issues.length, 'problem') + ' found.' : 'Nothing contradicts itself.'}`;
+  $('#memst').textContent = con.issues.length ? `We went through ${many(S.length, 'scene')} and found ${many(con.issues.length, 'problem')}.` : `We went through ${many(S.length, 'scene')} and nothing contradicts itself.`;
   $('#grd').innerHTML = rowsM.length ? `<thead><tr><th>What</th>${S.map(x => `<th>${bad.has(x.id) ? '! ' : ''}${x.id}</th>`).join('')}</tr></thead><tbody>${rowsM.map(r => { let h = ''; return `<tr><th scope="row">${esc(r.name[0].toUpperCase() + r.name.slice(1))}<br><span style="color:var(--ink2);font:500 .8125rem var(--sys)">${r.kind}</span></th>${S.map(x => { const c = r.cells[x.id]; if (c) { h = r.hold[x.id]; return `<td class="e ${c.cls}">${esc(c.text)}</td>`; } return `<td class="${h ? 'h' : ''}">${h ? esc(h === 'open' ? 'Still open' : h === 'known' ? 'Known' : h === 'gone' ? 'Gone' : h === 'away' ? 'Away' : h + ' has it') : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody>` : '<tbody><tr><td>Nothing changes hands in this story, so there’s nothing to keep track of.</td></tr></tbody>';
   const box = (t, l) => l.length ? `<div class="box"><h2>${t}</h2>${l.map(x => `<p>${x}</p>`).join('')}</div>` : '';
-  $('#mem').innerHTML = box('The heart of it', p.spirit ? [esc(L(p.spirit, 'en')), `<span lang="zh">${esc(p.spirit.zh || '')}</span>`] : []) + box('Rules it can’t break', (p.rules || []).map(r => esc(r))) + box('Who’s in it', p.characters.map(c => `<b>${esc(c.en)}</b> <span lang="zh">${esc(c.zh)}</span>. ${esc(c.role || '')}${c.want ? `. Wants: ${esc(c.want.charAt(0).toLowerCase() + c.want.slice(1))}` : ''}`)) + box('Still open at the end', con.open.map(o => `${esc(o.who)}: ${esc(o.thread)}, since ${o.at}`)) + box('What doesn’t add up', con.issues.map(i => `Line ${esc(i.line)}: ${esc(i.msg)}`));
+  $('#mem').innerHTML = box('What the story is about', p.spirit ? [esc(L(p.spirit, 'en')), `<span lang="zh">${esc(p.spirit.zh || '')}</span>`] : []) + box('Rules the story has to follow', (p.rules || []).map(r => esc(r))) + box('Who’s in it', p.characters.map(c => `<b>${esc(c.en)}</b> <span lang="zh">${esc(c.zh)}</span>. ${esc(c.role || '')}${c.want ? `. Wants: ${esc(c.want.charAt(0).toLowerCase() + c.want.slice(1))}` : ''}`)) + box('Not finished by the end', con.open.map(o => `${esc(o.who)}: ${esc(o.thread)}, since ${o.at}`)) + box('What doesn’t add up', con.issues.map(i => `Line ${esc(i.line)}: ${esc(i.msg)}`));
 }
 
 /* ---------- making of: the whole record for one story ---------- */
 const traces = {};
 function making(again) {
   room(ROOM[p.pack] || ROOM.web); let t = again ? null : traces[p.id] || store.get('ri.tr.' + p.id), kept = !!t;
-  if (!t) { t = []; const log = e => { const x = { state: 'on', ...e }; t.push(x); return d => Object.assign(x, d); }; const t0 = performance.now(), a = RI.agent.audit(p, { log }); RI.agent.finish(p, { log, step() {} }); const n = a.lines.length + a.summary.length; if (again) { t.forEach(e => tell({ ...e })); toast(n ? `${many(n, 'problem')} found.` : `Ran every check in ${took(performance.now() - t0)}. Nothing wrong.`, n); } }
-  $('#mkp').textContent = kept ? (p.id === RI.geminiSample.id || p.writer?.provider==='Replay' ? 'This is the record from the replay you watched, with every request, every check and how long each one took.' : 'This is the record of the run, with every request, every check and how long each one took.') : `${again ? 'Here are the checks again, run just now.' : 'We didn’t keep the writing log for this one, so here are its checks, run just now.'} None of these steps uses AI.`;
+  if (!t) { t = []; const log = e => { const x = { state: 'on', ...e }; t.push(x); return d => Object.assign(x, d); }; const t0 = performance.now(), a = RI.agent.audit(p, { log }); RI.agent.finish(p, { log, step() {} }); const n = a.lines.length + a.summary.length; if (again) { t.forEach(e => tell({ ...e })); toast(n ? `${many(n, 'problem')} found.` : 'We checked it again. Nothing looks wrong.', n); } }
+  $('#mkp').textContent = kept ? (p.id === RI.geminiSample.id || p.writer?.provider==='Replay' ? 'These are the steps from the example you watched, and how long each one took.' : 'These are all the steps, and how long each one took.') : `${again ? 'We’ve just run the checks again.' : 'We didn’t keep a record of this one being written, so these are the checks we’ve just run on it.'} None of these steps uses AI.`;
   const e = (p.edits || []).map(x => ({ who: 'you', state: 'ok', text: `${/^\d/.test(x.line) ? 'Line ' + x.line : x.line ? x.line[0].toUpperCase() + x.line.slice(1) : 'Edit'}: ${x.what}`, tool: x.at })), all = [...t, ...e]; $('#mkh').textContent = `${many(all.length, 'step')}, in order`;
-  $('#mstats').innerHTML = tiles(kept ? counts(t, p) : [['Facts held', Object.keys(RI.packOf(p).facts).length], ['Lines', RI.allLines(p).length], ['Shots', RI.timeline(p).length], ['Checks run', t.filter(x => x.found !== undefined).length], ['Problems found', t.reduce((a, x) => a + (x.found || 0), 0)], ['Edits by you', e.length]]); $('#mfeed').innerHTML = all.map((x, i) => item({ id: 'm' + i, ...x })).join('');
+  $('#mstats').innerHTML = tiles(kept ? counts(t, p) : [['Facts', Object.keys(RI.packOf(p).facts).length], ['Lines', RI.allLines(p).length], ['Pictures', RI.timeline(p).length], ['Checks run', t.filter(x => x.found !== undefined).length], ['Problems found', t.reduce((a, x) => a + (x.found || 0), 0)], ['Changes you made', e.length]]); $('#mfeed').innerHTML = all.map((x, i) => item({ id: 'm' + i, ...x })).join('');
 }
 $('#recheck').onclick = () => making(true);
 
-/* ---------- the eight tools, by hand ---------- */
+/* ---------- the nine tools, by hand ---------- */
 const sel = (id, label, o, cur) => `<label>${label}<select data-t="${id}">${Object.entries(o).map(([k, v]) => `<option value="${esc(k)}" ${k === String(cur) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
 const packsO = () => Object.fromEntries(Object.keys(RI.packs).filter(k => SHORT[k]).map(k => [k, SHORT[k][1]])), names = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.en])), listO = a => Object.fromEntries(a.map(x => [x, x[0].toUpperCase() + x.slice(1)])), storiesO = () => Object.fromEntries([...mine, ...SHIP].map(q => [q.id, q.title.en])), ps = a => a.map(x => `<p>${x}</p>`).join('');
 const chips = (key, l) => `<div class="ideas" style="flex-basis:100%;margin:0">${l.map(([k, t]) => `<button type="button" data-chip="${key}" data-v="${esc(k)}">${esc(t)}</button>`).join('')}</div>`;
@@ -575,14 +577,18 @@ const chips = (key, l) => `<div class="ideas" style="flex-basis:100%;margin:0">$
 const closest = (k, t) => { const stop = /^(with|that|this|from|they|have|were|been|their|there|into|dragon|fire)$/, w = new Set((t.toLowerCase().match(/[a-z]{4,}|\d[\d,]*/g) || []).map(x => x.replace(/,/g, '').replace(/s$/, '')).filter(x => !stop.test(x))); return Object.entries(k.facts).map(([id, f]) => [id, (f.en.toLowerCase().match(/[a-z]{4,}|\d[\d,]*/g) || []).reduce((a, x) => a + (w.has(x.replace(/,/g, '').replace(/s$/, '')) ? 1 : 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 1).map(x => x[0]); };
 const BREAK = { ok: ['Leave it as it is', () => {}], steal: ['Hoi uses a lantern he never had', q => (q.episodes[2].scenes[2].events ||= []).push({ k: 'uses', who: 'hoi', item: 'lantern' })], secret: ['Hoi talks about a dream nobody told him', q => (q.episodes[1].scenes[1].events ||= []).push({ k: 'reveals', who: 'hoi', secret: 'the dream' })], dead: ['Uncle Chung dies, then speaks', q => (q.episodes[1].scenes[1].events ||= []).push({ k: 'dies', who: 'chung' })], name: ['Spell Cho’s name another way', q => { const l = q.episodes[0].scenes[0].lines[0]; l.en += ' Chow looks up.'; }] };
 const PLAY = {
-  culture_lookup: ['Look up a legend', 'Every fact we hold, where it came from, and whether the sources agree.', () => sel('pack', 'Legend', packsO(), 'fox'), v => { const k = RI.packs[v.pack], f = Object.values(k.facts), ord = { conflict: 0, settled: 1, single: 2 }; return { say: `${f.length} facts from ${Object.keys(k.sources).length} sources. ${argued(f) || 'None'} argued over.`, html: ps(f.slice().sort((a, b) => (ord[a.s] ?? 3) - (ord[b.s] ?? 3)).map(x => `${mk(FS[x.s][0])} <b>${FS[x.s][1]}.</b> ${esc(x.en)}`)), raw: k.facts }; }],
-  culture_verify: ['Check a claim', 'Type something about the legend. It’s checked against the sources, the period and local custom.', () => sel('pack', 'Legend', packsO(), 'taihang') + `<label style="flex:1 1 100%">Your claim<textarea data-t="claim" rows="2">The dragon is 67 feet long.</textarea></label>` + chips('claim', [['The dragon is 67 feet long.', '67 feet long'], ['The dragon is 67 metres long.', '67 metres long'], ['The dance is an ancient tradition.', 'An ancient tradition'], ['The dragon carries 72,000 sticks of incense.', '72,000 sticks of incense'], ['Cho switches on a flashlight.', 'Cho has a flashlight']]), v => { const k = RI.packs[v.pack], t = v.claim.trim(); if (!t) return { say: 'Type a claim first.', html: '', raw: {} }; const cite = closest(k, t), base = RI.sample.episodes[0].scenes[0], q = { ...RI.sample, pack: v.pack, episodes: [{ n: 1, title: { en: '' }, scenes: [{ ...base, events: [], shots: [], lines: [{ t: 'a', p: 'a', en: t, zh: '', pt: '', cite }] }] }] }, r = RI.verify(q), f = cite.map(c => k.facts[c]); return { bad: r.length, say: r.length ? many(r.length, 'problem') + ' found.' : 'No problem found.', html: ps([...r.map(x => `<b>${esc(RI.plain(x.msg).replace('Marked as sourced, but no source is given.', 'We don’t hold a source for that.').replace(/^Marked as sourced, but (.)/, (m, a) => a.toUpperCase()))}</b> ${esc({ overclaim: 'Say it’s argued over, or leave the number out.', unsourced: '' }[x.code] ?? (x.fix || ''))}`), ...f.map(x => `The closest fact we hold: ${esc(x.en)}`), ...(r.length ? [] : ['This catches wrong numbers, wrong periods, broken customs and argued-over facts. A person still has to read the source.'])]), raw: r }; }],
-  world_check: ['Break the plot', 'It replays The Grass Dragon from the start and looks for scenes that contradict each other. Break something and see.', () => sel('how', 'What should go wrong?', Object.fromEntries(Object.entries(BREAK).map(([k, v]) => [k, v[0]])), 'steal'), v => { const q = clone(RI.sample); BREAK[v.how][1](q); const r = RI.consistency(q); return { bad: r.issues.length, say: r.issues.length ? `${many(r.issues.length, 'problem')} found in ${r.shots} shots.` : `${r.events} story events and ${r.shots} shots replayed. Nothing wrong.`, html: ps(r.issues.length ? r.issues.map(i => `<b>Line ${esc(i.line)}: ${esc(i.msg)}</b> ${esc(i.fix)}`) : Object.entries(r.holds).map(([k, w]) => `${esc(w)} still has the ${esc(k)}.`)), raw: r }; }],
-  story_template: ['Get the rules for a form', 'What the writer is told before it starts, so a comic comes out as a comic.', () => sel('genre', 'Form', names(RI.genres), 'comic') + sel('pack', 'Legend', packsO(), 'monkey') + sel('audience', 'For', names(RI.audiences), 'teen'), v => { const g = RI.genres[v.genre], k = RI.packs[v.pack], n = Object.values(k.facts); return { say: `Rules for a ${g.en.toLowerCase()}.`, html: ps([esc(g.spec), `Each part: ${esc(g.ask)}.`, `For ${RI.audiences[v.audience].en.toLowerCase()}, from ${n.length} facts about ${esc(SHORT[v.pack][1])}.`, 'A line can be marked true only if the sources agree. Anything argued over has to say so.']), raw: { form: g, audience: RI.audiences[v.audience], facts: n.length } }; }],
+  culture_lookup: ['Look up a legend', 'See the facts we have, where they came from and whether the sources agree.', () => sel('pack', 'Legend', packsO(), 'fox'), v => { const k = RI.packs[v.pack], f = Object.values(k.facts), ord = { conflict: 0, settled: 1, single: 2 }; return { say: `${f.length} facts from ${Object.keys(k.sources).length} sources. ${argued(f) || 'None'} argued over.`, html: ps(f.slice().sort((a, b) => (ord[a.s] ?? 3) - (ord[b.s] ?? 3)).map(x => `${mk(FS[x.s][0])} <b>${FS[x.s][1]}.</b> ${esc(x.en)}`)), raw: k.facts }; }],
+  culture_verify: ['Check a claim', 'Type something about the legend. It’s checked against the sources, the period and local custom.', () => sel('pack', 'Legend', packsO(), 'taihang') + `<label style="flex:1 1 100%">Your claim<textarea data-t="claim" rows="2">The dragon is 67 feet long.</textarea></label>` + chips('claim', [['The dragon is 67 feet long.', '67 feet long'], ['The dragon is 67 metres long.', '67 metres long'], ['The dance is an ancient tradition.', 'An ancient tradition'], ['The dragon carries 72,000 sticks of incense.', '72,000 sticks of incense'], ['Cho switches on a flashlight.', 'Cho has a flashlight']]), v => { const k = RI.packs[v.pack], t = v.claim.trim(); if (!t) return { say: 'Type a claim first.', html: '', raw: {} }; const cite = closest(k, t), base = RI.sample.episodes[0].scenes[0], q = { ...RI.sample, pack: v.pack, episodes: [{ n: 1, title: { en: '' }, scenes: [{ ...base, events: [], shots: [], lines: [{ t: 'a', p: 'a', en: t, zh: '', pt: '', cite }] }] }] }, r = RI.verify(q), f = cite.map(c => k.facts[c]); return { bad: r.length, say: r.length ? many(r.length, 'problem') + ' found.' : 'No problem found.', html: ps([...r.map(x => `<b>${esc(RI.plain(x.msg).replace('Marked as sourced, but no source is given.', 'We don’t have a source for that.').replace(/^Marked as sourced, but (.)/, (m, a) => a.toUpperCase()))}</b> ${esc({ overclaim: 'Say it’s argued over, or leave the number out.', unsourced: '' }[x.code] ?? (x.fix || ''))}`), ...f.map(x => `The closest fact we have: ${esc(x.en)}`), ...(r.length ? [] : ['This catches wrong numbers, wrong periods, broken customs and argued-over facts. A person still has to read the source.'])]), raw: r }; }],
+  world_check: ['Break the plot', 'We check that scenes in The Grass Dragon don’t contradict each other. Break something and see if we notice.', () => sel('how', 'What should go wrong?', Object.fromEntries(Object.entries(BREAK).map(([k, v]) => [k, v[0]])), 'steal'), v => { const q = clone(RI.sample); BREAK[v.how][1](q); const r = RI.consistency(q); return { bad: r.issues.length, say: r.issues.length ? `${many(r.issues.length, 'problem')} found in ${r.shots} shots.` : `${r.events} story events and ${r.shots} shots replayed. Nothing wrong.`, html: ps(r.issues.length ? r.issues.map(i => `<b>Line ${esc(i.line)}: ${esc(i.msg)}</b> ${esc(i.fix)}`) : Object.entries(r.holds).map(([k, w]) => `${esc(w)} still has the ${esc(k)}.`)), raw: r }; }],
+  story_template: ['See the writing rules', 'This is what we tell the AI before it starts, so a comic comes out as a comic.', () => sel('genre', 'Form', names(RI.genres), 'comic') + sel('pack', 'Legend', packsO(), 'monkey') + sel('audience', 'For', names(RI.audiences), 'teen'), v => { const g = RI.genres[v.genre], k = RI.packs[v.pack], n = Object.values(k.facts); return { say: `Rules for a ${g.en.toLowerCase()}.`, html: ps([esc(g.spec), `Each part: ${esc(g.ask)}.`, `For ${RI.audiences[v.audience].en.toLowerCase()}, from ${n.length} facts about ${esc(SHORT[v.pack][1])}.`, 'A line can be marked true only if the sources agree. Anything argued over has to say so.']), raw: { form: g, audience: RI.audiences[v.audience], facts: n.length } }; }],
   culture_translate: ['Check the translations', 'Looks for missing lines, key words that got lost and subtitles too quick to read.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('how', 'Try', { ok: 'As it is', lost: 'Lose a key word', long: 'Make a line far too long' }, 'lost'), v => { const q = clone(load0(v.story)), all = RI.allLines(q); if (v.how === 'lost') { const x = all.find(x => Object.entries(RI.terms).some(([t, w]) => x.l.zh.includes(t) && x.l.en.toLowerCase().includes(w.en.toLowerCase()))); if (x) for (const [t, w] of Object.entries(RI.terms)) if (x.l.zh.includes(t)) x.l.en = x.l.en.replace(new RegExp(w.en, 'i'), 'thing'); } if (v.how === 'long') { const d = all.find(x => x.l.t === 'd') || all[0]; d.l.en = Array(9).fill(d.l.en).join(' '); } const r = RI.translation(q); return { bad: r.flags.length, say: r.flags.length ? many(r.flags.length, 'thing') + ' to look at.' : `${all.length} lines in three languages. Nothing wrong.`, html: ps([...r.flags.slice(0, 10).map(f => `<b>Line ${esc(f.line)}, ${LANG[f.lang]}.</b> ${esc(f.msg)}`), ...r.glossary.map(g => `<b lang="zh">${esc(g.zh)}</b> ${esc(g.en)}. ${esc(g.note)}`)]), raw: r }; }],
   guofeng_draw: ['Draw a shot', 'Pick a place, an hour and a person. It’s drawn in code, so the same person always looks the same.', () => sel('who', 'Who', { cho: 'Cho', hoi: 'Hoi', chung: 'Uncle Chung', yan: 'Yan', w: 'Monkey King', b: 'White Snake' }, 'w') + sel('set', 'Where', listO(RI.stage.SETS), 'mountain') + sel('time', 'When', listO(Object.keys(RI.stage.HOURS)), 'dusk') + sel('pose', 'Doing', listO(RI.stage.POSES), 'raise') + sel('hold', 'Holding', { '': 'Nothing', ...listO(RI.stage.HELD) }, 'staff') + sel('size', 'Shot', { LS: 'Whole body', MS: 'Waist up', CU: 'Close up' }, 'LS') + sel('shape', 'Shape', { '16:9': 'Wide', '9:16': 'Phone', '1:1': 'Square' }, '16:9'), v => { const c = cast(RI.sample)[v.who] || Object.values(OPEN).flatMap(o => o.cast || []).find(x => x.id === v.who), s = { size: v.size, at: [800, { LS: 640, MS: 600, CU: 560 }[v.size]], w: { LS: 1080, MS: 700, CU: 430 }[v.size], stage: { set: v.set, time: v.time, items: [{ c: v.who, x: 800, y: 865, pose: v.pose, hold: v.hold || undefined, mood: 'joy' }] } }, svg = RI.stage.frame(s, { [v.who]: c }, { aspect: v.shape }); return { say: `Drawn. ${(svg.length / 1024).toFixed(0)} KB, and no image model used.`, pic: svg, shape: v.shape, raw: s }; }],
-  market_review: ['Check a country', 'The labelling law and the things worth explaining, for wherever you’re showing it.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('mk', 'Country', names(RI.markets), 'us'), v => { const q = load0(v.story), r = RI.compliance(q, v.mk), d = r.filter(x => x.type === 'duty'), o = RI.rights(q); return { say: `${d.length ? many(d.length, 'legal duty').replace('dutys', 'duties') : 'No legal duties'} and ${many(r.length - d.length, 'suggestion')}.`, html: ps([...r.map(x => `<b>${{ duty: 'Legal duty', change: 'Change needed', advice: 'Suggestion' }[x.type]}: ${esc(x.title)}.</b> ${esc(x.why)} ${esc(x.act)}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">Source</a>` : ''}`), `<b>Who owns what:</b> ${o.count.a} sourced lines, ${o.count.d} argued over, ${o.count.i} made up.`]), raw: { review: r, rights: o } }; }],
-  script_export: ['Export a file', 'Real files for real software: screenwriting apps, subtitles and shooting plans.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('fmt', 'File', { fountain: 'Fountain script', fdx: 'Final Draft script', srt: 'Subtitles', shots: 'Shot list', plan: 'Shooting schedule', report: 'Sources and rights' }, 'fountain') + sel('lang', 'Language', LANG, 'en'), v => { const q = load0(v.story), f = { fountain: ['fountain', () => RI.fountain(q, v.lang)], fdx: ['fdx', () => RI.fdx(q, v.lang)], srt: ['srt', () => RI.srt(q, v.lang, q.episodes[0].n)], shots: ['csv', () => RI.csv(RI.shotlist(q))], plan: ['csv', () => RI.csv(RI.schedule(q))], report: ['md', () => RI.report(q, q.market)] }[v.fmt], t = f[1](); return { say: `${(t.length / 1024).toFixed(1)} KB, ${t.split('\n').length} lines.`, html: `<pre>${esc(t.slice(0, 2600))}${t.length > 2600 ? '\n…' : ''}</pre>`, save: [`${slug(q)}-${v.fmt}.${f[0]}`, t] }; }]
+  storyboard_plan: ['Plan the filming', 'See the camera notes for each picture, and check that characters stay the same.', () => sel('story','Story',storiesO(),RI.sample.id), v=>{
+    const raw=RI.review.storyboard(load0(v.story)), c=raw.continuity;
+    return {raw,say:many(raw.shots.length,'picture')+'. '+(c.percent===null?'Nobody appears twice.':c.percent+'% of appearances use the same drawing.'),html:ps([c.method,...raw.shots.map(x=>esc([x.id,x.place.en,x.framing,x.lens,x.movement,x.seconds+' seconds'].join(', ')))])};
+  }],
+  market_review: ['Check a country', 'See what the law asks for, and tips for showing the story there.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('mk', 'Country', names(RI.markets), 'us'), v => { const q = load0(v.story), r = RI.compliance(q, v.mk), d = r.filter(x => x.type === 'duty'), o = RI.rights(q); return { say: `${d.length ? many(d.length, 'legal duty').replace('dutys', 'duties') : 'No legal duties'} and ${many(r.length - d.length, 'suggestion')}.`, html: ps([...r.map(x => `<b>${{ duty: 'Legal duty', change: 'Change needed', advice: 'Suggestion' }[x.type]}: ${esc(x.title)}.</b> ${esc(x.why)} ${esc(x.act)}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">Source</a>` : ''}`), `<b>Who owns what:</b> ${o.count.a} sourced lines, ${o.count.d} argued over, ${o.count.i} made up.`]), raw: { review: r, rights: o } }; }],
+  script_export: ['Export a file', 'Download a script, subtitles or a shooting plan.', () => sel('story', 'Story', storiesO(), RI.sample.id) + sel('fmt', 'File', { fountain: 'Fountain script', fdx: 'Final Draft script', srt: 'Subtitles', shots: 'Shot list', plan: 'Shooting plan', report: 'Sources and rights' }, 'fountain') + sel('lang', 'Language', LANG, 'en'), v => { const q = load0(v.story), f = { fountain: ['fountain', () => RI.fountain(q, v.lang)], fdx: ['fdx', () => RI.fdx(q, v.lang)], srt: ['srt', () => RI.srt(q, v.lang, q.episodes[0].n)], shots: ['csv', () => RI.csv(RI.shotlist(q))], plan: ['csv', () => RI.csv(RI.schedule(q))], report: ['md', () => RI.report(q, q.market)] }[v.fmt], t = f[1](); return { say: `${(t.length / 1024).toFixed(1)} KB, ${t.split('\n').length} lines.`, html: `<pre>${esc(t.slice(0, 2600))}${t.length > 2600 ? '\n…' : ''}</pre>`, save: [`${slug(q)}-${v.fmt}.${f[0]}`, t] }; }]
 };
 let tool = 'culture_verify', toolT = 0;
 function toolsPage() {
@@ -591,7 +597,7 @@ function toolsPage() {
 }
 function tryTool(quiet) {
   const v = Object.fromEntries($$('#tp [data-t]').map(x => [x.dataset.t, x.value])), t0 = performance.now(); let r; try { r = PLAY[tool][3](v); } catch (e) { r = { bad: 1, say: 'That didn’t work: ' + e.message, html: '' }; } const ms = performance.now() - t0;
-  if (!quiet) tell({ who: 'code', tool, text: `You tried it by hand. ${r.say}`, state: 'ok', ms, detail: Object.values(v).filter(Boolean).slice(0, 6) }); $('#tsay').textContent = `${r.say} Took ${took(ms)}.`; $('#tp .ran').classList.toggle('bad', !!r.bad);
+  if (!quiet) tell({ who: 'code', tool, text: `You tried this yourself. ${r.say}`, state: 'ok', ms, detail: Object.values(v).filter(Boolean).slice(0, 6) }); $('#tsay').textContent = `${r.say} Took ${took(ms)}.`; $('#tp .ran').classList.toggle('bad', !!r.bad);
   $('#tout').innerHTML = (r.pic ? `<div class="${r.shape === '9:16' ? 'up' : ''}"><div class="fr pap" style="position:relative;overflow:hidden;aspect-ratio:${r.shape.replace(':', '/')};${r.shape === '1:1' ? 'max-width:460px' : ''}">${r.pic}</div></div>` : r.html ? `<div class="out" tabindex="0" aria-label="Result">${r.html}</div>` : '') + (r.save ? '<button type="button" class="btn sm" id="tsave" style="margin-top:14px">Save this file</button><p id="tsv" role="status" style="margin-top:8px"></p>' : '') + (r.raw && Object.keys(r.raw).length ? `<details style="margin-top:12px"><summary>What another agent gets back</summary><div class="out" tabindex="0"><pre>${esc(JSON.stringify(r.raw, null, 1).slice(0, 5000))}</pre></div></details>` : '');
   if (r.save) $('#tsave').onclick = async () => { try { if (!cap.downloads) throw new Error('Saving isn’t available in this view.'); await cap.downloads.save({ filename: r.save[0], data: r.save[1] }); $('#tsv').textContent = `Saved ${r.save[0]}.`; } catch (e) { if (e.code !== 'declined') $('#tsv').textContent = e.message || 'That file could not be saved.'; } };
 }
@@ -602,23 +608,201 @@ $('#tp').addEventListener('click', e => { const b = e.target.closest('[data-chip
 /* ---------- markets ---------- */
 const GLOSS = RI.glossary;
 function markets() {
-  seg($('#mks'), Object.fromEntries(Object.entries(RI.markets).map(([k, v]) => [k, v.en])), market, k => { market = k; markets(); });
-  $('#mlist').innerHTML = RI.compliance(p, market).sort((a, b) => ({ duty: 0, change: 1, advice: 2 }[a.type] - { duty: 0, change: 1, advice: 2 }[b.type])).map(c => `<div class="row mr"><span class="k ${c.type}">${{ duty: 'Legal duty', change: 'Change needed', advice: 'Advice' }[c.type]}</span><div><h3>${esc(c.title)}</h3><p style="margin-top:6px">${esc(c.why)} ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Source</a>` : ''}</p></div><p>${esc(c.act)}${c.lines.length ? ` <span class="s2">Line${c.lines.length > 1 ? 's' : ''} ${c.lines.join(', ')}.</span>` : ''}</p></div>`).join('');
+  seg($('#mks'), Object.fromEntries(Object.entries(RI.markets).map(([k, v]) => [k, v.en])), market, k => { market = k; (p.commission ||= {}).market=k; if(!save())toast(FULL); markets(); answers(); });
+  $('#mlist').innerHTML = RI.compliance(p, market).sort((a, b) => ({ duty: 0, change: 1, advice: 2 }[a.type] - { duty: 0, change: 1, advice: 2 }[b.type])).map(c => `<div class="row mr"><span class="k ${c.type}">${{ duty: 'The law says so', change: 'Change this', advice: 'Tip' }[c.type]}</span><div><h3>${esc(c.title)}</h3><p style="margin-top:6px">${esc(c.why)} ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Source</a>` : ''}</p></div><p>${esc(c.act)}${c.lines.length ? ` <span class="s2">Line${c.lines.length > 1 ? 's' : ''} ${c.lines.join(', ')}.</span>` : ''}</p></div>`).join('');
   $('#gl').innerHTML = (GLOSS[p.pack] || []).map(([z, e, n]) => `<div><p class="g" lang="zh">${z}</p><h3>${e}</h3><p style="margin-top:4px">${n}</p></div>`).join(''); $('#glb').hidden = !GLOSS[p.pack];
-  const tr = RI.translation(p).flags; $('#trs').textContent = tr.length ? `${tr.length} translation flag${tr.length > 1 ? 's' : ''}: ` + tr.slice(0, 4).map(f => `${f.line} ${LANG[f.lang]}. ${f.msg}`).join(' ') : 'Nothing is missing, key terms are kept, and every subtitle can be read in time.';
+  const tr = RI.translation(p).flags; $('#trs').textContent = tr.length ? `${many(tr.length, 'thing')} to look at: ` + tr.slice(0, 4).map(f => `${f.line} ${LANG[f.lang]}. ${f.msg}`).join(' ') : 'No line is missing, and every subtitle stays up long enough to read.';
   $('#tri').innerHTML = RI.allLines(p).map(x => `<tr><td>${x.id}</td><td lang="zh-HK">${esc(x.l.zh)}</td><td>${esc(x.l.en)}</td><td lang="pt">${esc(x.l.pt)}</td></tr>`).join('');
 }
 function rights() {
-  const r = RI.rights(p), g = [['Free for everyone', 'Nobody can license it', i => ['Public domain', 'Living heritage', 'To be cleared'].includes(i.cls)], ['Shared, with care', 'Use it, don’t claim it', i => i.cls === 'Shared tradition'], ['Yours to license', 'Name it in the contract', i => i.cls === 'Original']];
-  const k = RI.packOf(p), used = m => [...new Set(RI.allLines(p).filter(x => x.l.p === m).flatMap(x => x.l.cite || []))].map(c => k.facts[c]).filter(Boolean), more = [['Facts the script relies on', used('a')], ['Tellings nobody has settled', used('d')], null];
-  $('#own3').innerHTML = g.map(([t, s, f], gi) => { const it = r.items.filter(f); const q = [['公有', '#fff0d2', '#2a0d1c'], ['共享', '#f7a8c9', '#3b1030'], ['自有', '#0f5d63', '#fff']][gi]; return `<div class="pap soft-grain" style="background-color:${q[1]};color:${q[2]}"><p class="z" lang="zh">${q[0]}</p><h2>${t}</h2><p>${s}</p><ul>${it.map(i => `<li><b>${esc(i.el)}</b><p>${esc(i.can)}</p><p>${esc(i.act)}</p></li>`).join('') || ''}${more[gi] && more[gi][1].length ? `<li><b>${more[gi][0]}</b>${more[gi][1].map(x => `<p style="margin-top:9px">${esc(x.en)}</p>`).join('')}</li>` : ''}</ul></div>`; }).join('');
-  $('#edits').innerHTML = (p.edits || []).length ? `${p.edits.slice().reverse().map(e => `<p class="row">${esc(e.at)}, ${/^\d/.test(e.line) ? 'line ' : ''}${esc(e.line)}. ${esc(e.what)}</p>`).join('')}` : '<p class="row s2">No edits yet. Change any line in the script and it appears here.</p>';
+  const r = RI.rights(p), g = [['The old legend', 'Usually free to use, but check', i => ['Public domain', 'Living heritage', 'To be cleared'].includes(i.cls)], ['Shared by many people', 'Use it, but don’t say it’s yours', i => i.cls === 'Shared tradition'], ['The new parts', 'Somebody may own these', i => i.cls === 'Original']];
+  const k = RI.packOf(p), used = m => [...new Set(RI.allLines(p).filter(x => x.l.p === m).flatMap(x => x.l.cite || []))].map(c => k.facts[c]).filter(Boolean), more = [['Facts we used', used('a')], ['Things people still argue about', used('d')], null];
+  $('#own3').innerHTML = g.map(([t, s, f], gi) => { const it = r.items.filter(f); const q = [['來源', '#fff0d2', '#2a0d1c'], ['共享', '#f7a8c9', '#3b1030'], ['創作', '#0f5d63', '#fff']][gi]; return `<div class="pap soft-grain" style="background-color:${q[1]};color:${q[2]}"><p class="z" lang="zh">${q[0]}</p><h2>${t}</h2><p>${s}</p><ul>${it.map(i => `<li><b>${esc(i.el)}</b><p>${esc(i.can)}</p><p>${esc(i.act)}</p></li>`).join('') || ''}${more[gi] && more[gi][1].length ? `<li><b>${more[gi][0]}</b>${more[gi][1].map(x => `<p style="margin-top:9px">${esc(x.en)}</p>`).join('')}</li>` : ''}</ul></div>`; }).join('');
+  $('#edits').innerHTML = (p.edits || []).length ? `${p.edits.slice().reverse().map(e => `<p class="row">${esc(e.at)}, ${/^\d/.test(e.line) ? 'line ' : ''}${esc(e.line)}. ${esc(e.what)}</p>`).join('')}` : '<p class="row s2">You haven’t changed anything yet.</p>';
 }
+
+/* ---------- checks: four questions on one page ---------- */
+let openQ = '';
+function answers() {
+  const c = RI.rights(p).count, bad = Object.keys(issues()).length + RI.about(p).length, con = RI.consistency(p).issues.length, cp = RI.compliance(p, market), must = cp.filter(x => x.type !== 'advice').length, tips = cp.length - must, tr = RI.translation(p).flags.length, own = RI.rights(p).items, neu = own.filter(i => i.cls === 'Original').length, m = RI.markets[market].en.replace(/^United/, 'the United');
+  const set = (q, t, tone, word) => { $('#a-' + q).textContent = t; const s = $('#s-' + q); s.dataset.t = tone; s.textContent = word; };
+  set('world', bad ? `${many(bad, 'line')} may be wrong. Fix ${bad > 1 ? 'them' : 'it'} in the script.` : `Some of it. ${c.a} lines come from a source, ${c.d} are argued over and ${c.i} are made up.`, bad ? 'fix' : c.d ? 'look' : 'ok', bad ? 'Needs fixing' : c.d ? 'Have a look' : 'Looks fine');
+  set('memory', con ? `Not yet. ${many(con, 'thing')} in the plot ${con > 1 ? 'contradict' : 'contradicts'} something earlier.` : 'Yes. Nobody uses something they’ve lost, or knows something they were never told.', con ? 'fix' : 'ok', con ? 'Needs fixing' : 'Looks fine');
+  set('markets', `In ${m}, there ${must === 1 ? 'is' : 'are'} ${must ? many(must, 'thing') : 'no things'} you need to do${tips ? ` and ${many(tips, 'tip')}` : ''}.${tr ? ` ${many(tr, 'translation')} could be better.` : ''}`.replace('there are no things you need to do', 'there’s nothing you have to do'), must || tr ? 'look' : 'ok', must || tr ? 'Have a look' : 'Looks fine');
+  set('rights', `${own[0].cls === 'To be cleared' ? 'We don’t know who owns this subject yet.' : own[0].cls === 'Living heritage' ? 'It’s a living tradition, so talk to the people who keep it going.' : 'The old legend is usually free to use.'} The story adds ${many(neu, 'new part')} that someone may own.`, own[0].cls === 'To be cleared' ? 'fix' : 'look', own[0].cls === 'To be cleared' ? 'Find out' : 'Have a look');
+}
+function checks() { world(); memory(); markets(); rights(); answers(); $$('.q4[id]').forEach(d => d.open = d.id === 'q-' + openQ); if (openQ) setTimeout(() => { const d = $('#q-' + openQ); openQ = ''; if (d && view === 'checks') scrollTo(0, Math.max(0, d.getBoundingClientRect().top + scrollY - 130)); }, 0); }
+
+/* ---------- client review & delivery ---------- */
+const R = RI.review;
+const deskStyle = document.createElement('style');
+deskStyle.textContent = R.css;
+document.head.append(deskStyle);
+let reviewShot = '', reviewStory = '', listing = 'source';
+function review() {
+  if (reviewStory !== p.id) {
+    reviewStory = p.id;
+    reviewShot = isSample() ? '3.2B' : '';
+    listing = 'source';
+  }
+  const { b, frames } = R.prepare(p);
+  const queued = b.shots.find(s=>s.review.status === 'changes');
+  const root = $('#reviewDesk');
+  function queue() {
+    const open=b.shots.filter(s=>s.review.status==='changes');
+    $('#reviewQueue').innerHTML=open.length?'<span class="rdDim">Pictures you want changed:</span>'+open.map(s=>`<button data-findshot="${esc(s.id)}">${esc(s.id)}</button>`).join(''):'';
+  }
+  const actions={
+    start: reviewShot || queued?.id,
+    focus(s) {reviewShot=s.id;},
+    save(s) {
+      reviewShot = s.id;
+      queue();
+      (p.feedback ||= {})[s.id] = {rev:s.rev,status:s.review.status,note:s.review.note};
+      return save();
+    },
+    revise(s) {
+      const instruction = s.review.note ? `Shot ${s.id}. ${s.review.note}` : '';
+      if ($('#ask').value.trim() && $('#ask').value!==instruction &&
+          !confirm('You’ve already typed a change on the script page. Replace it with this note?')) return;
+      reviewShot = s.id; ep = s.episode; sceneId = s.scene; editing = null;
+      $('#ask').value = instruction;
+      location.hash = 'script';
+      window.addEventListener('hashchange',()=>{
+        selectScene(sceneId,true);
+        $('#ask').focus({preventScroll:true});
+      },{once:true});
+    },
+    send(button,id) {reviewShot=id;saveFile(slug()+'-review.html',()=>R.copy(p,id),button,$('#reviewMessage'));}
+  };
+  R.mount(root,b,frames,esc,actions);
+  queue();
+  $('#adaptShot').textContent='Adapt this scene for '+b.market.replace(/^United/,'the United');
+  $('#adaptShot').onclick=()=>{
+    const s=b.shots.find(x=>x.id===reviewShot);
+    actions.revise({...s,review:{note:`Adapt this scene for ${b.audience} in ${b.market}. Explain unfamiliar cultural references through the action. Keep the original meaning, source marks and story core.${s.review.note?' '+s.review.note:''}`}});
+  };
+  $('#reviewQueue').onclick=e=>{
+    const id=e.target.closest('[data-findshot]')?.dataset.findshot;
+    if(id) root.querySelectorAll('.rdFilm button')[b.shots.findIndex(s=>s.id===id)]?.click();
+  };
+}
+$('#returnNotes').onclick=()=>$('#feedbackFile').click();
+$('#feedbackFile').onchange=async e=>{
+  const f=e.target.files[0], msg=$('#reviewMessage'), current=p;
+  e.target.value=''; if (!f) return;
+  try {
+    if(f.size>500000) throw Error('That file is too big. Choose the small .json file with the notes in it.');
+    const file=JSON.parse(await f.text());
+    if(p!==current || view!=='review') return;
+    const {rows,skipped}=R.feedback(p,file), ids=Object.keys(rows);
+    if(!ids.length) throw Error('None of those notes match. The pictures may have changed since they were written.');
+    const note=skipped.length?` We’ll leave out ${skipped.length} that no longer match.`:'';
+    if(!confirm(`Load notes for ${many(ids.length,'picture')}? They’ll replace any notes you have on those pictures.${note}`))return;
+    p.feedback={...p.feedback,...rows};
+    const ok=save();
+    reviewShot=ids.find(id=>rows[id].status==='changes') || ids[0];
+    review();msg.textContent=ok?`Loaded notes for ${many(ids.length,'picture')}.${note}`:FULL;
+  } catch(err){msg.textContent=err instanceof SyntaxError?'That isn’t a Red Inkstone notes file.':err.message;}
+};
+const optList=(entries,cur)=>entries.map(([k,label])=>`<option value="${esc(k)}" ${cur===k?'selected':''}>${esc(label)}</option>`).join('');
+const marketOptions=()=>Object.entries(RI.markets).map(([k,v])=>[k,v.en]);
+function registerForm() {
+  const docs=R.licences(p,market), item=docs.find(d=>d.key===listing)||docs[0];
+  listing=item.key;
+  const textField=(key,label,kind='text')=>`<label>${label}<input type="${kind}" maxlength="160" name="${key}" value="${esc(item[key])}"></label>`;
+  $('#assetEditor').innerHTML=`<label>Which part of the story?<select id="regItem">${optList(docs.map(d=>[d.key,(d.flags.length?'• ':'')+d.name]),listing)}</select></label>
+    <div class="rdFields"><label>Why can you use it?<select name="basis">${optList(R.modes.map(m=>[m,R.modeNames[m]||m]),item.basis)}</select></label>
+    ${textField('ref','Proof, or who to credit')}</div>
+    <div id="licenseFields" class="rdFields" ${item.basis==='Licensed'?'':'hidden'}>
+    ${textField('owner','Who gave permission?')}${textField('scope','What does it allow?')}
+    <label>Which countries?<select name="territory">${optList([['','Choose one'],['all','Everywhere'],...marketOptions()],item.territory)}</select></label>
+    ${textField('expires','Until when?','date')}</div>
+    <p class="rdDim">${esc(item.action)}</p><p class="rdWarn" id="regIssues"></p>`;
+  $('#regItem').onchange=e=>{listing=e.target.value;registerForm();};
+  $('#assetEditor').oninput=e=>{
+    if(!e.target.name)return;
+    const record=Object.fromEntries(new FormData($('#assetEditor')));
+    $('#licenseFields').hidden=record.basis!=='Licensed';
+    (p.commission.records ||= {})[listing]={...record,name:item.name};
+    updateDelivery(save());
+  };
+  updateDelivery();
+}
+function updateDelivery(ok=true) {
+  const docs=R.licences(p,market), row=docs.find(d=>d.key===listing);
+  $('#regIssues').textContent=row.flags.join('. ') || 'Noted. Check the details with whoever owns it.';
+  $('#regItem').selectedOptions[0].textContent=(row.flags.length?'• ':'')+row.name;
+  const b=R.board(p), decisions=b.shots.map(s=>R.read(p,s));
+  const pending=decisions.filter(r=>r.status!=='approved').length;
+  const flags=RI.compliance(p,market);
+  $('#handoffCount').textContent=`Still to do: approve ${many(pending,'picture')} and fill in ${many(docs.filter(d=>d.flags.length).length,'permission')}.`;
+  $('#dispatchStatus').textContent=ok?'Saved in this browser':FULL;
+  $('#territoryNote').innerHTML=`<h2>${esc(RI.markets[market].en)}</h2><p class="rdDim">${many(flags.length,'thing')} to think about before you show it there.</p>`+
+    flags.map(f=>`<details class="rdLine"><summary>${esc(f.title)}</summary><p>${esc(f.why)} ${esc(f.act)}</p><p class="rdDim">${f.lines.length?'Lines '+esc(f.lines.join(', ')):''}</p></details>`).join('');
+}
+$('#newEdition').onclick=()=>{
+  const q=R.edition(p,$('#branchMarket').value,'edition-'+Date.now().toString(36));
+  const next=[q,...mine];
+  if(!store.set('ri.lib',next))return toast(FULL);
+  mine=next;
+  open(clone(q));location.hash='review';
+};
+function castReview(c,active) {
+  const checks=c.cast.flatMap(ch=>ch.scenes.filter(s=>s.key).map(s=>({ch,s})));
+  const v=c.visual, panel=$('#visualReview');
+  if(!checks.length){panel.replaceChildren();return;}
+  const current=checks.find(x=>x.s.key===active) || checks.find(x=>!x.s.rating) || checks[0];
+  const {ch,s}=current, actor=p.characters.find(x=>x.id===ch.id);
+  const T=RI.timeline(p), puppets=cast();
+  panel.innerHTML=`<div class="rdRow rdSpace rdAction"><b>Check the drawings yourself: ${v.checked} of ${v.total} done</b>
+    <span class="rdK">${v.percent===null?'Not finished':v.percent+'% match. '+(v.percent>=75?'That’s enough':'Aim for 75%')}</span></div>
+    <p class="rdDim">The character is on the left, and the pictures they’re in are on the right. Do they look like the same person? You’ll get a score once you’ve been through them all.</p>
+    <select id="pairSelect" class="rdAction" aria-label="Character and scene">${optList(checks.map(x=>[x.s.key,x.ch.name+', scene '+x.s.scene+(x.s.rating?' (done)':'')]),s.key)}</select>
+    <figure>${actor?.look?RI.stage.portrait(actor):'<span>No drawing yet</span>'}
+    <div>${s.shots.map(id=>RI.stage.frame(T.find(t=>t.id===id).shot,puppets)).join('')}</div></figure>
+    <div class="rdRow"><button data-grade="match" aria-pressed="${s.rating==='match'}">Same person</button><button data-grade="different" aria-pressed="${s.rating==='different'}">Looks different</button></div>`;
+  $('#pairSelect').onchange=e=>castReview(c,e.target.value);
+  panel.querySelectorAll('[data-grade]').forEach(el=>el.onclick=()=>{
+    (p.visualChecks ||= {})[s.key]={value:el.dataset.grade,rev:s.rev};
+    if (!save())toast(FULL);
+    castReview(R.continuity(p));
+    $('#pairSelect').focus({preventScroll:true});
+  });
+}
+function deliveryCheck() {
+  if (!p.commission || typeof p.commission!=='object' || Array.isArray(p.commission)) p.commission={};
+  market=R.marketOf(p);
+  const c=R.continuity(p);
+  $('#branchMarket').innerHTML=optList(marketOptions().filter(([k])=>k!==market),'');
+  $('#clientOrg').value=p.commission.client||'';
+  $('#clientUse').value=p.commission.use||'';
+  $('#clientMarket').innerHTML=optList(marketOptions(),market);
+  $('#clientBrief').oninput=e=>{
+    if (!e.target.name) return;
+    p.commission[e.target.name]=e.target.value;
+    market=R.marketOf(p);
+    if(e.target.name==='market')$('#branchMarket').innerHTML=optList(marketOptions().filter(([k])=>k!==market),'');
+    updateDelivery(save());
+  };
+  $('#castCheck').innerHTML=`<div class="rdRow rdSpace"><h2>Do characters look the same in every scene?</h2><b class="rdK">${c.percent===null?'Nobody appears twice':c.percent+'%'}</b></div>
+    <p class="rdDim">${c.percent===null?'There’s nothing to compare yet.':`${c.matched} of ${c.total} appearances use the same drawing. We aim for at least 75%.`} This only checks that the drawing is reused. To judge how they look, compare them yourself below.</p>`+
+    c.cast.map(ch=>{
+      const a=p.characters.find(x=>x.id===ch.id);
+      return `<div class="rdLine rdRow"><div class="rdFace">${a?.look?RI.stage.portrait(a):''}</div><div><b>${esc(ch.name)}</b><p class="rdDim">${many(ch.scenes.length,'scene')}${ch.scenes.length===1?'':ch.scenes.every(s=>s.ok)?', same drawing':', drawn differently in some'}</p></div>
+        <div class="rdRow">${ch.scenes.map(s=>`<button data-spot="${esc(s.shots[0])}" title="See picture ${esc(s.shots[0])}">${s.ok?'':'! '}${esc(s.scene)}</button>`).join('')}</div></div>`;
+    }).join('');
+  $('#castCheck').onclick=e=>{const id=e.target.closest('[data-spot]')?.dataset.spot;if(id){reviewStory=p.id;reviewShot=id;location.hash='review';}};
+  castReview(c);
+  registerForm();
+}
+$('#clientBrief').onsubmit=$('#assetEditor').onsubmit=e=>e.preventDefault();
+$('#checkReport').onclick=e=>saveFile(slug()+'-review.md',()=>RI.report(p,market),e.currentTarget,$('#dispatchStatus'));
 
 /* ---------- deliver ---------- */
 let dl = 'en';
 const slug = (q = p) => (q.title.en || 'story').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'story';
-const FILES = [['Script', 'Laid out for reading, with marks in the margin.', 'pdf', () => pdfScript()], ['Storyboard', 'Every frame with shot, lens, sound and dialogue.', 'pdf', () => pdfBoard()], ['Final Draft and Fountain', 'Editable script files for Final Draft, Highland and others.', 'zip', () => zip(['script'])], ['Shooting schedule', 'Scenes grouped by location, with cast, props, effects and permits.', 'csv', () => RI.csv(RI.schedule(p))], ['Shot list', 'One row per shot.', 'csv', () => RI.csv(RI.shotlist(p))], ['Subtitles', 'Chinese, English and Portuguese, one file per episode.', 'zip', () => zip(['subs'])], ['Source and rights report', 'Line-by-line provenance, ownership, market review.', 'md', () => RI.report(p, market)], ['Puppets and frames', 'Vector artwork for animators.', 'zip', () => zip(['art'])], ['Project file', 'Everything as data. Opens again from Home, or in the MCP server.', 'json', () => JSON.stringify({ aiGenerated: true, label: RI.LABEL, ...p }, null, 1)]];
+const FILES = [['Script', 'Ready to print, with a circle beside each line.', 'pdf', () => pdfScript()], ['Storyboard', 'Every picture, with camera notes, sound and words.', 'pdf', () => pdfBoard()], ['Script for screenwriting apps', 'Opens in Final Draft, Highland and similar apps.', 'zip', () => zip(['script'])], ['Shooting plan', 'What to film in each place, and who and what you need.', 'csv', () => RI.csv(RI.schedule(p))], ['Shot list', 'A spreadsheet with one row for each picture.', 'csv', () => RI.csv(RI.shotlist(p))], ['Subtitles', 'In Chinese, English and Portuguese.', 'zip', () => zip(['subs'])], ['Sources and ownership', 'Where each line came from, who owns what, and tips for each country.', 'md', () => RI.report(p, market)], ['Artwork', 'Every character and picture, for animators.', 'zip', () => zip(['art'])], ['The whole story as one file', 'Keep this one. You can open it again from Home.', 'json', () => JSON.stringify({ aiGenerated: true, label: RI.LABEL, ...p }, null, 1)]];
 const FIT = i => !(i === 3 && ['picture', 'podcast', 'comic'].includes(p.genre)) && !(i === 5 && ['picture', 'comic'].includes(p.genre));
 const NAMES = ['script', 'storyboard', 'script-files', 'schedule', 'shot-list', 'subtitles', 'rights-report', 'artwork', 'project'];
 const lib = {}; const js = u => lib[u] = lib[u] || new Promise((y, n) => { const s = document.createElement('script'); s.src = u; s.onload = y; s.onerror = () => { delete lib[u]; n(new Error('A helper library did not load. Check the connection and try again.')); }; document.head.append(s); });
@@ -629,7 +813,12 @@ async function zip(parts) {
   if (parts.includes('script')) for (const l of ['en', 'zh', 'pt']) { z.file(`script/${s}-${l}.fdx`, RI.fdx(p, l)); z.file(`script/${s}-${l}.fountain`, RI.fountain(p, l)); }
   if (parts.includes('subs') && FIT(5)) for (const e of p.episodes) for (const l of ['zh', 'en', 'pt']) z.file(`subtitles/ep${e.n}-${l}.srt`, RI.srt(p, l, e.n));
   if (parts.includes('art')) { const c = cast(); p.characters.filter(x => x.look).forEach(x => z.file(`puppets/${x.id}.svg`, RI.stage.portrait(x))); for (const a of ['16:9', '9:16']) RI.timeline(p).forEach(x => z.file(`frames-${a.replace(':', 'x')}/${x.id}.svg`, RI.stage.frame(x.shot, c, { aspect: a }).replace('>', `><metadata>AI-generated: true. ${RI.LABEL.en}</metadata>`))); }
-  if (parts.includes('all')) { if (FIT(3)) z.file(`${s}-schedule.csv`, RI.csv(RI.schedule(p))); z.file(`${s}-shot-list.csv`, RI.csv(RI.shotlist(p))); z.file(`${s}-rights-report.md`, RI.report(p, market)); z.file(`${s}-project.json`, FILES[8][3]()); z.file(`${s}-script-${dl}.pdf`, await pdfScript()); z.file(`${s}-storyboard-${dl}.pdf`, await pdfBoard()); }
+  if (parts.includes('all')) { if (FIT(3)) z.file(`${s}-schedule.csv`, RI.csv(RI.schedule(p))); z.file(`${s}-shot-list.csv`, RI.csv(RI.shotlist(p))); z.file(`${s}-rights-report.md`, RI.report(p, market));
+    z.file('review/client.html',R.copy(p));
+    z.file('review/storyboard.json',JSON.stringify(R.storyboard(p),null,2));
+    z.file('review/asset-register.json',JSON.stringify(R.licences(p,market),null,2));
+    z.file('review/markets.json',JSON.stringify(Object.fromEntries(Object.keys(RI.markets).map(m=>[m,{notes:RI.compliance(p,m),assets:R.licences(p,m)}])),null,2));
+    z.file('review/README.txt','To get someone’s opinion, send them client.html and nothing else. They can open it, leave notes and download those notes as a file. Then go to Share, open the pictures and choose “Load someone’s notes”. The other files include your private permission notes.'); z.file(`${s}-project.json`, FILES[8][3]()); z.file(`${s}-script-${dl}.pdf`, await pdfScript()); z.file(`${s}-storyboard-${dl}.pdf`, await pdfBoard()); }
   return z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
 // PDF pages are typeset on canvas so Chinese type embeds without shipping a font file
@@ -653,32 +842,33 @@ const pdfBoard = () => doc(true, 1754, 1240, async (page, flush) => {
     for (let j = 0; j < 6 && T[i + j]; j++) { const s = T[i + j], X = 80 + (j % 3) * 540, Y = 140 + (j / 3 | 0) * 530; x.drawImage(await img(RI.stage.frame(s.shot, c)), X, Y, 510, 287); x.font = `600 20px ${FL}`; x.fillText(`${s.id}  ${s.shot.size}  ${s.dur} s`, X, Y + 300); x.font = `18px ${FL}`; let Yy = Y + 328; x.fillStyle = '#5d5b7d'; wrap(x, `${s.shot.move}, ${s.shot.lens}. ${s.shot.sound}.`, 505).slice(0, 2).forEach(t => { x.fillText(t, X, Yy); Yy += 24; }); x.fillStyle = '#14123a'; x.font = fnt(0, 19); s.lines.slice(0, 3).flatMap(l => wrap(x, (l.t === 'd' ? RI.nameOf(p, l.who, dl) + ': ' : '') + L(l, dl), 505)).slice(0, 5).forEach(t => { x.fillText(t, X, Yy + 4); Yy += 26; }); }
     x.font = fnt(0, 16); x.fillStyle = '#5d5b7d'; x.fillText(RI.LABEL[dl], 80, 1200); flush(x); }
 });
-async function saveFile(name, make, btn) {
-  if (!cap.downloads) { $('#dlmsg').textContent = 'Saving files isn’t available in this view. Open the page in Claude while signed in.'; return; } const old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing'; $('#dlmsg').textContent = '';
-  try { const t1 = performance.now(), data = await make(); tell({ who: 'code', tool: 'script_export', state: 'ok', text: `Made ${name}`, ms: performance.now() - t1 }); await cap.downloads.save({ filename: name, data }); $('#dlmsg').textContent = `Saved ${name}.`; } catch (e) { $('#dlmsg').textContent = e && e.code === 'declined' ? '' : (e && e.message) || 'That file could not be saved. Try again.'; } finally { btn.disabled = false; btn.textContent = old; }
+async function saveFile(name, make, btn, msg = $('#dlmsg')) {
+  if (!cap.downloads) { msg.textContent = 'You can’t download files here. Sign in and open the page again.'; return; } const old = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing'; msg.textContent = '';
+  try { const t1 = performance.now(), data = await make(); tell({ who: 'code', tool: 'script_export', state: 'ok', text: `Made ${name}`, ms: performance.now() - t1 }); await cap.downloads.save({ filename: name, data }); msg.textContent = `Saved ${name}.`; } catch (e) { msg.textContent = e && e.code === 'declined' ? '' : (e && e.message) || 'That file could not be saved. Try again.'; } finally { btn.disabled = false; btn.textContent = old; }
 }
 function deliver() {
-  const open = Object.keys(issues()).length; $('#dlp').textContent = open ? `${open} line${open > 1 ? 's are' : ' is'} still flagged in the script. You can export now, and the report will list ${open > 1 ? 'them' : 'it'}.` : 'Every line passes its checks. Take the whole package, or one file.';
-  seg($('#langs3'), LANG, dl, k => { dl = k; deliver(); }); $('#dlh').textContent = { picture: 'Ready to illustrate', podcast: 'Ready to record', comic: 'Ready to ink' }[p.genre] || 'Ready to shoot'; $('#schd').hidden = !FIT(3); $('#files').innerHTML = FILES.map((f, i) => !FIT(i) ? '' : `<div class="row file"><div><b>${f[0]}</b><p>${f[1]}</p></div><button class="btn q sm" data-f="${i}" aria-label="Save ${esc(f[0])} as ${f[2].toUpperCase()}">${f[2].toUpperCase()}</button></div>`).join('');
-  const s = RI.schedule(p); $('#sch').innerHTML = `<thead><tr>${['Location', 'Scene', 'Time', 'Cast', 'Props', 'Effects', 'Seconds', 'Watch for'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${s.map((r, i) => `<tr><td>${i && s[i - 1].place === r.place ? '' : `<b style="font-weight:600">${esc(r.place)}</b><br><span lang="zh">${esc(r.placeZh)}</span>`}</td><td>${r.scene}</td><td>${r.ie}, ${esc(r.time.toLowerCase())}</td><td>${esc(r.cast)}</td><td>${esc(r.props)}</td><td>${esc(r.fx)}</td><td>${r.secs}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody>`;
+  const open = Object.keys(issues()).length; $('#dlp').textContent = open ? `${many(open, 'line')} in the script may be wrong. You can still download it, but it’s better to fix ${open > 1 ? 'them' : 'it'} first.` : 'Get someone’s opinion, or download the files and start making it.';
+  seg($('#langs3'), LANG, dl, k => { dl = k; deliver(); }); $('#schd').hidden = !FIT(3); $('#files').innerHTML = FILES.map((f, i) => !FIT(i) ? '' : `<div class="row file"><div><b>${f[0]}</b><p>${f[1]}</p></div><button class="btn q sm" data-f="${i}" aria-label="Save ${esc(f[0])} as ${f[2].toUpperCase()}">${f[2].toUpperCase()}</button></div>`).join('');
+  const s = RI.schedule(p); $('#sch').innerHTML = `<thead><tr>${['Place', 'Scene', 'Time', 'Who', 'Things you need', 'Effects', 'Seconds', 'Remember'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${s.map((r, i) => `<tr><td>${i && s[i - 1].place === r.place ? '' : `<b style="font-weight:600">${esc(r.place)}</b><br><span lang="zh">${esc(r.placeZh)}</span>`}</td><td>${r.scene}</td><td>${r.ie}, ${esc(r.time.toLowerCase())}</td><td>${esc(r.cast)}</td><td>${esc(r.props)}</td><td>${esc(r.fx)}</td><td>${r.secs}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody>`;
 }
 $('#files').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { const i = +b.dataset.f, f = FILES[i]; saveFile(`${slug()}-${NAMES[i]}${[0, 1].includes(i) ? '-' + dl : ''}.${f[2]}`, f[3], b); } };
 $('#zip').onclick = e => saveFile(`${slug()}-package.zip`, () => zip(['script', 'subs', 'art', 'all']), e.currentTarget);
 
 /* ---------- system ---------- */
-const TOOLS = [['culture_lookup', 'Finds a subject’s dated facts and where sources disagree.', 'IP name in. Facts, status and links out.'], ['world_check', 'Holds the cast, rules, looks and plot. Replays who has what and who knows what, scene by scene.', 'Project in. Plot, continuity and form problems out.'], ['story_template', 'Gives a writing model the form, the rules and the exact format to return.', 'IP, form, audience, market in. Brief out.'], ['culture_verify', 'Tests each line’s mark against sources, numbers, period and custom.', 'Draft in. Corrected marks and flags out.'], ['culture_translate', 'Checks each translation for gaps, lost terms and subtitle speed, and returns the glossary.', 'Project in. Flags and glossary out.'], ['guofeng_draw', 'Draws a shot from puppets, sets and a camera, in any frame shape.', 'Shot in. SVG out.'], ['market_review', 'Lists legal duties with sources, and editorial advice for a market. Also the rights ledger.', 'Project and market in. Report out.'], ['script_export', 'Writes Final Draft, Fountain, subtitles, shot list and schedule.', 'Project and format in. File out.']];
+const TOOLS = [['storyboard_plan','Builds a shot breakdown and checks recurring character designs.','Project in. Camera, timing, lines and cast by shot out.'], ['culture_lookup', 'Finds a subject’s dated facts and where sources disagree.', 'IP name in. Facts, status and links out.'], ['world_check', 'Holds the cast, rules, looks and plot. Replays who has what and who knows what, scene by scene.', 'Project in. Plot, continuity and form problems out.'], ['story_template', 'Gives a writing model the form, the rules and the exact format to return.', 'IP, form, audience, market in. Brief out.'], ['culture_verify', 'Tests each line’s mark against sources, numbers, period and custom.', 'Draft in. Corrected marks and flags out.'], ['culture_translate', 'Checks each translation for gaps, lost terms and subtitle speed, and returns the glossary.', 'Project in. Flags and glossary out.'], ['guofeng_draw', 'Draws a shot from puppets, sets and a camera, in any frame shape.', 'Shot in. SVG out.'], ['market_review', 'Lists legal duties with sources, and editorial advice for a market. Also the rights ledger.', 'Project and market in. Report out.'], ['script_export', 'Writes Final Draft, Fountain, subtitles, shot list and schedule.', 'Project and format in. File out.']];
 $('#tl').innerHTML = TOOLS.map(t => `<div class="row tl"><b>${t[0]}</b><span>${t[1]}</span><span class="s2">${t[2]}</span></div>`).join('');
 
 /* ---------- routing ---------- */
-const VIEWS = { characters, start: home, make: makePage, run: runView, film, script, memory, world, deliver, markets, rights, making: () => making(), tools: toolsPage, system }, STORY = ['film', 'script', 'memory', 'world', 'markets', 'rights', 'deliver', 'making'];
+const VIEWS = { review, deliveryCheck, characters, start: home, make: makePage, run: runView, film, script, checks, deliver, making: () => making(), tools: toolsPage, system }, STORY = ['film', 'script', 'checks', 'review', 'deliveryCheck', 'deliver', 'making'];
 function langs() { seg($('#langs'), LANG, lang, k => { lang = k; editing = null; langs(); script(); }); }
 let view = 'start';
-const NAV = { characters: 'characters', start: 'start', make: 'make', run: 'make', tools: 'tools', system: 'system' };
+const TAB = { review: 'deliver', deliveryCheck: 'deliver', making: 'deliver' };
+const NAV = { characters: 'characters', start: 'start', make: 'make', run: 'make', tools: 'system', system: 'system' };
 function show(v) {
   view = v; if (v === 'system') room(ROOM.fox); else if (STORY.includes(v) && v !== 'script') room(ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; const st = STORY.includes(v); if (st) document.body.dataset.story = 1; else delete document.body.dataset.story; $('#tabs').hidden = !st; $('#tabt').textContent = p.title.en;
-  $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('nav a', NAV[v]); mark('#tabs a', v);
+  $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('nav a', NAV[v]); mark('#tabs a', TAB[v] || v);
 }
-function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'film') theatre(0); } }
+function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (['world', 'memory', 'markets', 'rights'].includes(v)) { openQ = v; v = 'checks'; history.replaceState(null, '', '#checks'); } if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'film') theatre(0); } }
 addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 40), { passive: true });
 function all() { nowScene = ''; langs(); if (VIEWS[view]) VIEWS[view](); }
 addEventListener('hashchange', route);
@@ -686,7 +876,7 @@ let rsz = 0, was = shape(); addEventListener('resize', () => { clearTimeout(rsz)
 start(); avatar(); langs(); route();
 (async () => { const use = n => window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null); use('downloads').then(d => cap.downloads = d); use('tts').then(t => { cap.tts = t; $('#voice').hidden = !t; }); cap.sample = await use('sample'); cap.ready = true;
   const writer = cap.sample?.modelId?.replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/flash lite/i, 'Flash-Lite') || AI();
-  $('#engine').textContent = cap.sample ? `${writer} will write it, in Chinese, English and Portuguese.` : 'No writer is connected here, so you can’t start a new one yet. The full run still works.';
+  $('#engine').textContent = cap.sample ? `${writer} will write it, in Chinese, English and Portuguese.` : 'No AI is connected here, so you can’t write a new one yet. You can still watch the example.';
   $('#run').textContent = cap.sample ? `Write it with ${AI()}` : 'Write it'; if (!cap.sample) { $('#run').className = 'btn glassb'; $('#replay').className = 'btn red'; $('#plan .bx').insertBefore($('#replay'), $('#run')); }
 })();
 window.claude?.hot?.snapshot(() => ({ ep, lang, ask: $('#ask').value })); window.claude?.hot?.ready?.(d => { if (!d) return; if (d.lang) lang = d.lang; if (d.ep) ep = d.ep; if (d.ask) $('#ask').value = d.ask; all(); });

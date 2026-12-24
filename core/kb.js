@@ -38,7 +38,7 @@
         nights: { s: 'agreed', en: 'It is danced on the 14th, 15th and 16th nights of the eighth lunar month.', src: ['icho', 'eduhk', 'cache'], nums: ['14', '15', '16', '8', '3'] },
         ended: { s: 'agreed', en: 'The epidemic ended after the dance.', src: ['icho', 'cache'] },
         sections: { s: 'agreed', en: 'The body has 32 sections.', src: ['eduhk', 'cache', 'mc'], nums: ['32'] },
-        length: { s: 'settled', en: 'The dragon is 67 metres (220 feet) long. One article prints 67 feet, which is a unit slip.', src: ['eduhk', 'cathay', 'hkfp', 'natgeo'], nums: ['67', '220'] },
+        length: { s: 'settled', en: 'The dragon is 67 metres (220 feet) long. One article prints 67 feet, which mixes up the units.', src: ['eduhk', 'cathay', 'hkfp', 'natgeo'], nums: ['67', '220'] },
         incense: { s: 'conflict', en: 'Published incense counts run from about 12,000 to 25,000 to 72,000.', src: ['cathay', 'eduhk', 'tyr'], nums: ['12000', '25000', '72000'] },
         grass: { s: 'agreed', en: 'The body is bound with pearl grass.', src: ['eduhk', 'cathay', 'mc'] },
         frame: { s: 'agreed', en: 'Hemp rope forms the spine and rattan the frame of the head.', src: ['cathay', 'mc'] },

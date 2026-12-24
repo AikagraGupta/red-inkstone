@@ -49,7 +49,7 @@ def check(page):
     page.locator('[name=genre][value=drama]').check(force=True)
     page.click("#run")
     page.wait_for_selector("#retry:visible")
-    page.click("nav a[href='#tools']")
+    page.click("nav a[href='#system']")
     page.click("#job")
     page.click("#retry")
     page.wait_for_selector("#seeit:visible")
@@ -57,7 +57,8 @@ def check(page):
     page.click("#seeit")
     page.wait_for_selector("#theatre:visible")
     page.keyboard.press("Escape")
-    page.click("#tabs a[href='#making']")
+    page.click("#tabs a[href='#deliver']")
+    page.click("section[data-v='deliver'] a[href='#making']")
     page.wait_for_selector("#mfeed:visible")
     assert page.locator("#mfeed").inner_text().count("Interrupted") == 1
 
