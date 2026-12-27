@@ -1,0 +1,11 @@
+.env*
+.git/
+node_modules/
+dist/
+*.zip
+*.html.bak
+*.pem
+*.key
+*.log
+*.mp4
+tools/*.py

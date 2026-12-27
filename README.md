@@ -4,6 +4,12 @@ A story studio for Chinese and Hong Kong cultural IP. Entry for the Hong Kong AI
 
 An agent writes a story in one of five forms: short drama, children’s story, short video, podcast or comic. Every line is marked sourced, argued over or made up (attested, disputed or invented in the files). The same mark drives the fact check and the rights ledger.
 
+## [Open the studio](https://red-inkstone.vercel.app/)
+
+Choose **Direct a scene** to compare two versions of a shot. Set the lighting for the scene, change a costume across the story or direct a single expression. Drag the divider to compare, then apply or close. Changes are saved in this browser. Use **Undo** before leaving the session to reverse an edit.
+
+**Make a story → Try the saved demo** replays a writing run. Live writing and Gemini revisions require the studio password. The Vercel deployment uses the server-side environment variables `GEMINI_API_KEY` and `APP_PASSWORD`. The web build runs `node tools/build-web.js`. Run the MCP and A2A servers separately using the instructions below.
+
 ## Run it as an app on your own computer
 
 You need Node.js 20 or later.
@@ -55,7 +61,7 @@ npm run a2a         # A2A endpoint on http://127.0.0.1:8787
 
 For an optional browser regression test, install Chrome and Python Playwright and run `python tools/check_ui.py`. It starts an isolated local server with a dummy key and mocked model responses. The test covers draft persistence, failed-run recovery, history and replay after local edits.
 
-## The eight tools
+## The nine tools
 
 | Tool | Handbook requirement |
 |---|---|
@@ -66,6 +72,7 @@ For an optional browser regression test, install Chrome and Python Playwright an
 | `culture_translate` | Cultural translation in Chinese, English and Portuguese, with a glossary |
 | `guofeng_draw` | Guofeng visuals with cross-scene character consistency |
 | `market_review` | Market adaptation, compliance pre-review, IP licensing |
+| `storyboard_plan` | Shot list, timing and framing for the storyboard |
 | `script_export` | Script and storyboard engine, standard formats |
 
 The model writes the three languages together. `culture_translate` checks the result and supplies the glossary.

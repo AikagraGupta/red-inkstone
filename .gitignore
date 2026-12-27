@@ -5,3 +5,7 @@
 *.pem
 *.key
 node_modules/
+
+.vercel
+dist/
+__pycache__/

@@ -14,6 +14,9 @@ def check(page):
     page.set_default_timeout(15000)
     page.route("https://**/*", lambda route: route.abort())
     page.goto(url)
+    page.wait_for_selector('#directHome:visible')
+    assert page.locator('#whom').is_hidden()
+    page.click('#me')
     page.locator("#ps button").first.click()
     page.locator("nav a[href='#make']").click()
     page.fill("#f-angle", "Keep this angle")
@@ -80,12 +83,37 @@ def check(page):
     print("Draft persistence, interrupted run, history and isolated replay passed.")
 
 
+def check_direct(page):
+    page.set_default_timeout(6000)
+    page.route("https://**/*", lambda r: r.abort())
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(url)
+    page.click("#directHome")
+    page.click("#dirClose")
+    assert page.locator("#directHome").is_visible()
+    page.click("#directHome")
+    page.click("#dirMood button:nth-child(3)")
+    page.click("#dirSave")
+    page.wait_for_selector("#ask:visible")
+    assert page.input_value("#scope") == "3.2"
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") == "#ffd032"
+    page.click("#undo")
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") != "#ffd032"
+    page.reload()
+    page.wait_for_selector("#ask:visible")
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") != "#ffd032"
+    print("Mobile director, discard, apply, undo and reload passed.")
+
+
 def check_edits(page):
     errors, prompts = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(8000)
     page.route("https://**/*", lambda r: r.abort())
     page.goto(url)
+    page.wait_for_selector('#directHome:visible')
+    assert page.locator('#whom').is_hidden()
+    page.click('#me')
     page.locator("#ps button").first.click()
     page.click("#bmore")
     page.click('#tabs a[href="#script"]')
@@ -161,6 +189,7 @@ if __name__ == "__main__":
             with sync_playwright() as runtime:
                 browser = runtime.chromium.launch(channel="chrome")
                 check(browser.new_page(reduced_motion="reduce"))
+                check_direct(browser.new_page(reduced_motion="reduce"))
                 check_edits(browser.new_page(reduced_motion="reduce"))
                 browser.close()
         finally:

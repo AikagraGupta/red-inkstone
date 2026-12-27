@@ -288,5 +288,5 @@ The stage is 1600 wide by 900 high. Characters stand with feet at y 850 to 890 a
     // Retry an out-of-scope draft once. Never apply a partial response.
     return scene ? generate(sample,prompt,options,check,()=>{}) : check(await sample.json(prompt,options));
   }
-  RI.agent = { run, revise , audit, finish };
+  RI.agent = { run, revise, redraw, audit, finish };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
