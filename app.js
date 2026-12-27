@@ -72,14 +72,14 @@ function checked() { const a = RI.agent.audit(p, { log: tell }), n = a.lines.len
 /* ---------- home ---------- */
 const SHORT = { taihang: ['大坑火龍', 'Tai Hang Fire Dragon'], whitesnake: ['白蛇傳', 'The White Snake'], sushi: ['夜遊', 'A Night Walk'], fox: ['九尾狐', 'The Nine-Tailed Fox'], monkey: ['齊天大聖', 'The Monkey King'], redchamber: ['紅樓夢', 'The Red Chamber'], opera: ['粵劇', 'Cantonese Opera'], own: ['自選', 'Your Own Story'] };
 const ANGLES = { taihang: ['A young drummer keeps a promise.', 'One night, told by the people holding the tail.', 'The boy who is scared of the fire.'], whitesnake: ['Tell it from the monk’s side.', 'What the umbrella saw.', 'The friend who gets left behind.'], sushi: ['Two friends who can’t sleep.', 'The moon as a guest who stays too long.', 'A letter he never sent.'], fox: ['A child who’s told to fear the fox.', 'The fox tells it herself.', 'The last person who still believes.'], monkey: ['The day the monkey got bored.', 'Five pillars, played for laughs.', 'Losing a bet, and what comes after.'], redchamber: ['The girl who owes a debt of tears.', 'What the leftover stone saw.', 'Two people who are sure they’ve met before.'], opera: ['The night the general lost her voice.', 'Life on a boat with a red bow.', 'The man who ties the bamboo.'], own: [] };
-const heroShot = (q, t) => q.id === RI.sample.id ? t.find(x => x.id === '3.1A') || t[0] : q.id === RI.geminiSample.id ? t.find(x => x.id === '2.2A') || t[0] : { 'ex-margin': '1.2A', 'ex-seat': '3.1A' }[q.id] ? t.find(x => x.id === { 'ex-margin': '1.2A', 'ex-seat': '3.1A' }[q.id]) || t[0] : t.find(x => x.shot.stage.items.some(i => ['fox', 'python', 'dragon', 'pillars'].includes(i.p)) && x.shot.stage.items.some(i => i.c)) || t.find(x => x.shot.stage.items.filter(i => i.c).length > 1 && ['LS', 'ELS'].includes(x.shot.size)) || t[0];
+const heroShot = (q, t) => q.id === RI.sample.id ? t.find(x => x.id === '3.2B') || t[0] : q.id === RI.geminiSample.id ? t.find(x => x.id === '2.2A') || t[0] : { 'ex-margin': '1.2A', 'ex-seat': '3.1A' }[q.id] ? t.find(x => x.id === { 'ex-margin': '1.2A', 'ex-seat': '3.1A' }[q.id]) || t[0] : t.find(x => x.shot.stage.items.some(i => ['fox', 'python', 'dragon', 'pillars'].includes(i.p)) && x.shot.stage.items.some(i => i.c)) || t.find(x => x.shot.stage.items.filter(i => i.c).length > 1 && ['LS', 'ELS'].includes(x.shot.size)) || t[0];
 const metaOf = q => { const n = RI.timeline(q); return [gen(q).en, q.episodes.length > 1 ? many(q.episodes.length, gen(q).unit.toLowerCase()) : '', q.genre === 'comic' ? many(n.length, 'panel') : span(n.reduce((a, x) => a + x.dur, 0)), RI.audiences[q.audience] ? 'For ' + RI.audiences[q.audience].en.toLowerCase() : ''].filter(Boolean); };
 // A silent trailer: the best shot first, then the rest of the film
 let trT = 0, trHold = false; const trailStop = () => { clearInterval(trT); trT = 0; };
 function trail(box, q, say) {
   trailStop(); const R = RI.timeline(q), c = cast(q), h = heroShot(q, R), order = [h, ...R.filter(x => x !== h)]; let i = 0;
   const next = quick => { const x = order[i++ % order.length], l = x.lines.find(l => l.t === 'd'); paint(box, x.shot, c, quick, .36); if (say) say.textContent = l ? RI.nameOf(q, l.who, 'en') + ': ' + l.en : ''; };
-  next(true); if (!calm()) trT = setInterval(() => { if (!document.hidden && th.hidden && !trHold && scrollY < innerHeight * .8) next(); }, 5200);
+  next(true); if (!calm()) trT = setInterval(() => { if (!document.hidden && th.hidden && !$('#direct').open && !trHold && scrollY < innerHeight * .8) next(); }, 5200);
 }
 let autoplay = false;
 const still = {}, stillOf = q => { const k = q.id + (shipped(q.id) ? '' : (q.edits || []).length); return still[k] ||= RI.stage.frame(heroShot(q, RI.timeline(q)).shot, cast(q), { aspect: '16:9' }); };
@@ -272,6 +272,7 @@ function script() {
     const id = `${ep}.${i+1}`;
     return new Option(`Scene ${id}: ${L(s.place)}`, id);
   }));
+  if(!revising)$('#askInfo').textContent='';
   $('#ask').placeholder = innerWidth < 540 ? 'Ask for a change' : isSample() ? 'Make it stormy. Give Cho a yellow coat.' : 'Change the words, weather or clothes';
   $('#undo').hidden = !undo.length; $('#plant').hidden = !isSample();
   $('#lines').innerHTML = e.scenes.map((s, si) => `<section class="scene"><div class="sceneHead"><h2><span class="${cls(lang)}">${esc(L(s.place))}</span>, ${esc(lang === 'en' ? s.time.en.toLowerCase() : L(s.time))}</h2><button class="scenePick" type="button" data-scene="${ep}.${si+1}"></button></div>` + s.lines.map((l, li) => {
@@ -289,7 +290,8 @@ function lookAt(row) {
   if (!row || (sceneId && sceneId !== `${ep}.${+row.dataset.s + 1}`)) return;
   $$('.ln.now').forEach(x => x.classList.remove('now')); row.classList.add('now'); const s = p.episodes[ep - 1].scenes[+row.dataset.s], li = +row.dataset.l, i = Math.max(0, s.shots.findIndex(h => (h.lines || []).includes(li))), h = s.shots[i]; if (!h) return;
   const key = `${p.id}.${ep}.${row.dataset.s}.${i}.${shape()}`; $('#from').dataset.id = `${ep}.${+row.dataset.s + 1}${String.fromCharCode(65 + i)}`; $('#slug').textContent = `${s.place.en}, ${s.time.en.toLowerCase()}`; if (key === nowScene) return;
-  nowScene = key; const box = $('#spic'), wide = innerWidth > 1080; wet(box, h.stage); lay(box, RI.stage.frame(h, cast(), { aspect: wide && box.clientHeight > box.clientWidth ? '9:16' : '16:9' }));
+  nowScene = key; const box = $('#spic'), wide = innerWidth > 1080; wet(box, h.stage); const art=lay(box, RI.stage.frame(h, cast(), { aspect: '16:9' }));
+  if(wide && art)art.setAttribute('preserveAspectRatio','xMidYMid meet');
 }
 function watch() { eye && eye.disconnect(); if (innerWidth > 1080 || scrollY < 10) lookAt($('.ln')); eye = new IntersectionObserver(es => { const v = es.filter(x => x.isIntersecting).pop(); if (v && scrollY > 10) lookAt(v.target); }, { rootMargin: innerWidth > 1080 ? '-38% 0px -58% 0px' : '-52% 0px -44% 0px' }); $$('.ln').forEach(x => eye.observe(x)); }
 $('#lines').addEventListener('focusin', e => lookAt(e.target.closest('.ln'))); $('#lines').addEventListener('mouseover', e => { if (innerWidth > 1080) lookAt(e.target.closest('.ln')); });
@@ -316,6 +318,96 @@ $('#plant').onclick = () => {
 };
 const NOPE = () => window.claude && claude.standalone ? 'No AI is connected, so we can’t write anything new. You can still watch and edit every story. (If you run the server: stop it, run “npm run setup”, then start it again.)' : 'You need to be signed in to write something new. You can still watch and edit every story here.';
 const errText = e => ({ rate_limited: `${AI()} is busy, or you’ve reached your limit. Wait a few minutes and try again.`, not_granted: 'You said no to using the AI. Press the button again if you change your mind.' }[e && e.code] || (e && e.message) || 'Something went wrong. Please try again.');
+// Interactive, local preview. Changes are applied only after explicit confirmation.
+function direct(q, selected, example=false) {
+  const sequence=RI.timeline(q);
+  const hasActor=t=>t.shot.stage.items.some(x=>x.c && q.characters.some(c=>c.id===x.c && c.look));
+  const t=sequence.find(x=>x.id===selected) || sequence.find(hasActor) || sequence[0];
+  if(!t)return;
+  const scene=t.id.slice(0,-1), actors=q.characters.filter(c=>c.look && t.shot.stage.items.some(x=>x.c===c.id));
+  const before=JSON.stringify(q);
+  const dlg=$('#direct'), actor=$('#dirActor'), split=$('#dirSplit');
+  let changes=[], preview=q, weather='', colors={}, moods={};
+  for(const id of ['#dirAct','#dirWardrobe']) $(id).hidden=!actors.length;
+  actor.replaceChildren(...actors.map(c=>new Option(c.en,c.id)));
+  const sceneCount=sequence.filter(x=>x.scene===t.scene).length;
+  $('#dirTitle').textContent=q.title.en;
+  $('#dirShot').textContent=t.id+'  ·  '+t.scene.place.en;
+  const render=(project,frame)=>RI.stage.frame(frame,cast(project),{aspect:'16:9'});
+  $('#oldArt').innerHTML=render(q,t.shot);
+  const palette=[['Original','conic-gradient(#e05d3b,#ffce44,#77c8c0,#a889da,#e05d3b)'],['Saffron','#ffd032'],['Vermilion','#e74e3d'],['Jade','#31bb97'],['Indigo','#7075e3'],['Ivory','#ffedce']];
+  const choices=(id,list,cur,change)=>{
+    const wrap=$(id);
+    wrap.replaceChildren(...list.map(([label,value])=>{
+      const button=document.createElement('button');
+      button.type='button';button.setAttribute('aria-pressed',String(cur===value));
+      if(id==='#dirColors'){
+        button.setAttribute('aria-label',label);button.title=label;
+        button.style.setProperty('--color',value);
+      } else button.textContent=label;
+      button.onclick=()=>{change(value);drawPreview();wrap.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
+      return button;
+    }));
+  };
+  function divide() {
+    $('#dirFrame').style.setProperty('--cut',split.value+'%');
+    $('.dirBefore').hidden=+split.value<24;
+    $('.dirAfter').hidden=+split.value>76;
+  }
+  function drawPreview() {
+    const c=actors.find(x=>x.id===actor.value);
+    choices('#dirLight',[['Original',''],['Storm','storm'],['Sunrise','dawn'],['Day','day'],['Dusk','dusk'],['Night','night']],weather,v=>weather=v);
+    if(c){
+      const original=palette[0][1];
+      choices('#dirColors',palette,colors[c.id]||original,v=>{if(v===original)delete colors[c.id];else colors[c.id]=v;});
+      choices('#dirMood',[['Original',''],['Happy','joy'],['Worried','worry'],['Shout','shout']],moods[c.id]||'',v=>{if(v)moods[c.id]=v;else delete moods[c.id];});
+      $('#dirCount').textContent=c.en+' appears in '+many(sequence.filter(x=>x.shot.stage.items.some(a=>a.c===c.id)).length,'shot')+'. The costume follows every appearance.';
+    }
+    preview=clone(q);
+    const plan={scenes:weather?[{id:scene,time:weather}]:[],
+      cast:Object.entries(colors).map(([id,cloth])=>({id,cloth})),
+      acting:Object.entries(moods).map(([who,mood])=>({shot:t.id,who,mood}))};
+    changes=RI.agent.redraw(preview,plan,t.ep.n,scene);
+    $('#newArt').innerHTML=render(preview,RI.timeline(preview).find(x=>x.id===t.id).shot);
+    $('#dirSave').disabled=!changes.length;
+    $('#dirReset').disabled=!changes.length;
+    $('#dirInfo').textContent=changes.length?many(changes.length,'visual change')+' · Script stays as written.': 'Try a new look. Nothing changes until you apply it.';
+    $('#dirLight').setAttribute('aria-label','Lighting for '+many(sceneCount,'shot'));
+    if(+split.value>83) split.value='40';
+    divide();
+  }
+  actor.onchange=drawPreview;
+  split.oninput=divide;split.value='40';
+  if(example) {
+    weather=t.shot.stage.time==='storm'?'dawn':'storm';
+    if(actors[0])colors[actors[0].id]=actors[0].look.cloth===palette[1][1]?palette[3][1]:palette[1][1];
+  }
+  $('#dirReset').onclick=()=>{colors={};moods={};weather='';drawPreview();};
+  $('#dirClose').onclick=()=>dlg.close();
+  $('#dirSave').onclick=()=>{
+    if (!changes.length)return;
+    if(view==='start')open(q);
+    if(JSON.stringify(p)!==before){dlg.close();toast('The story changed. Open the shot again.');return;}
+    push();p=preview;ep=t.ep.n;sceneId=scene;editing=null;
+    log('pictures',changes.map(x=>x.label).join('. '));
+    const ok=save();
+    dlg.close();
+    const reveal=()=>{
+      selectScene(scene,true);
+      const line=document.getElementById('l-'+scene+'.'+((t.shot.lines[0]??0)+1));
+      if(line){line.scrollIntoView({block:'center'});lookAt(line);}
+      toast(ok?'Changes saved in this browser.':FULL);
+    };
+    if(view==='script'){script();reveal();}
+    else{location.hash='script';window.addEventListener('hashchange',reveal,{once:true});}
+  };
+  drawPreview();dlg.showModal();
+}
+$('#tryPreview').onclick=()=>direct(p,$('#from').dataset.id);
+$('#directFilm').onclick=()=>{
+  const id=T[shot]?.id;$('#thx').click();direct(p,id);
+};
+
 let revising=null;
 function compareEdits(r,request,baseline) {
   const dialog=$('#compare'), byId=new Map(RI.allLines(r.project).map(x=>[x.id,x.l]));
@@ -351,6 +443,13 @@ $('#askf').onsubmit=async e=>{
   const baseline=JSON.stringify(p), part=ep, target=sceneId;
   const ctrl=revising=new AbortController(), told=tell({who:'ai',by:AI(),text:`Asked for a change: “${request}”`}), t1=performance.now();
   $('#askb').textContent='Cancel';$('#ask').readOnly=true;
+  const info=$('#askInfo');
+  const progress=()=>{
+    const seconds=Math.floor((performance.now()-t1)/1000);
+    info.textContent=seconds<12?'Preparing a preview · '+seconds+'s':'Waiting for '+AI()+' · '+seconds+'s. You can cancel without changing the script.';
+  };
+  progress();
+  const ticker=setInterval(progress,1000);
   $('#status').textContent=AI()+' is working on it…';
   try {
     const r=await RI.agent.revise(cap.sample, JSON.parse(baseline), part, request, ctrl.signal, target);
@@ -361,7 +460,11 @@ $('#askf').onsubmit=async e=>{
     $('#status').textContent='Nothing has changed yet. Pick a version first.';
     compareEdits(r,request,baseline);
   } catch(x) { told({state:'bad',ms:performance.now()-t1,detail:[errText(x)]}); $('#status').textContent=ctrl.signal.aborted?'Cancelled. Nothing changed.':errText(x); }
-  finally { revising=null; $('#askb').textContent='Change it';$('#ask').readOnly=false; }
+  finally {
+    clearInterval(ticker);
+    info.textContent=($('#compare').open||view!=='script')?'':$('#status').textContent;
+    revising=null; $('#askb').textContent='Ask '+AI();$('#ask').readOnly=false;
+  }
 };
 
 /* ---------- the control room: watch it being made ---------- */
@@ -872,7 +975,7 @@ function show(v) {
   view = v; if (v === 'system') room(ROOM.fox); else if (STORY.includes(v) && v !== 'script') room(ROOM[p.pack] || ROOM.web); document.body.dataset.view = v; const st = STORY.includes(v); if (st) document.body.dataset.story = 1; else delete document.body.dataset.story; $('#tabs').hidden = !st; $('#tabt').textContent = p.title.en;
   $$('[data-v]').forEach(s => { if (s.tagName === 'SECTION') s.hidden = s.dataset.v !== v; }); const mark = (sel, h) => $$(sel).forEach(a => { if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); if (sel[1] === 't') { const b = a.parentNode; if (a.offsetLeft + a.offsetWidth > b.scrollLeft + b.clientWidth || a.offsetLeft < b.scrollLeft) b.scrollLeft = a.offsetLeft - 60; } } else a.removeAttribute('aria-current'); }); mark('#tabs a', TAB[v] || v);
 }
-function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (['world', 'memory', 'markets', 'rights'].includes(v)) { openQ = v; v = 'checks'; history.replaceState(null, '', '#checks'); } if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'hero') theatre(0, false, true); else if (v === 'film') theatre(0); } }
+function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (['world', 'memory', 'markets', 'rights'].includes(v)) { openQ = v; v = 'checks'; history.replaceState(null, '', '#checks'); } if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if ($('#direct').open) $('#direct').close(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'hero') theatre(0, false, true); else if (v === 'film') theatre(0); } }
 addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 40), { passive: true });
 function all() { nowScene = ''; langs(); if (VIEWS[view]) VIEWS[view](); }
 addEventListener('hashchange', route);
@@ -881,8 +984,9 @@ let rsz = 0, was = shape(); addEventListener('resize', () => { clearTimeout(rsz)
 RI.play.start({ $, $$, esc, clone, store, load0, shipped, SHIP, SHORT, ROOM, SCENE, baked, lay, wet, paint, scene0, cast, room, open, save, theatre, srcLinks, calm, tall, toast, saveFile, span, get p() { return p; }, get mine() { return mine; }, get view() { return view; } });
 start(); langs(); route();
 (async () => { const use = n => window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null); use('downloads').then(d => cap.downloads = d); use('tts').then(t => { cap.tts = t; }); cap.sample = await use('sample'); cap.ready = true;
+  $('#askb').textContent=cap.sample?'Ask '+AI():'Edit with AI';
   const writer = cap.sample?.modelId?.replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/flash lite/i, 'Flash-Lite') || AI();
-  document.body.classList.toggle('noai', !cap.sample); if (view === 'make') RI.play.makeStep(RI.play.step); $('#engine').textContent = cap.sample ? '' : 'No AI is connected here, so you can’t write a new one yet. You can still watch the example.';
+  document.body.classList.toggle('noai', !cap.sample); if (view === 'make') RI.play.makeStep(RI.play.step); $('#engine').textContent = cap.sample ? (cap.sample.locked ? 'You need the studio password to write a new one. You can still watch the example.' : '') : 'No AI is connected here, so you can’t write a new one yet. You can still watch the example.';
   
 })();
 window.claude?.hot?.snapshot(() => ({ ep, lang, ask: $('#ask').value })); window.claude?.hot?.ready?.(d => { if (!d) return; if (d.lang) lang = d.lang; if (d.ep) ep = d.ep; if (d.ask) $('#ask').value = d.ask; all(); });

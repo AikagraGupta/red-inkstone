@@ -199,9 +199,9 @@
   @media(max-width:920px){.riDesk .rdSplit{grid-template-columns:1fr}.riDesk .rdLines{max-height:none}.riDesk .rdFilm button{width:96px}.riDesk :is(button,.rdBtn,select){font-size:13px;padding:8px 10px}.riDesk .rdRow{gap:7px}}
   `;
   // This function is also embedded in an exported review. It never calls a model or server.
-  function mount(root,b,frames,escape,actions) {
+  function mount(root,b,frames,escape,actions,start=actions?.start) {
     const get = q=>root.querySelector(q);
-    let i=Math.max(0,b.shots.findIndex(s=>s.id===actions?.start)), changed=new Set();
+    let i=Math.max(0,b.shots.findIndex(s=>s.id===start)), changed=new Set();
     const e=escape;
     root.innerHTML=`<div class="rdRow rdSpace"><div><div class="rdK">${b.client?'For '+e(b.client)+', to':'To'} show in ${e(b.market.replace(/^United/,'the United'))}</div>
       <h1>${e(b.title.en)} <span lang="zh-HK">${e(b.title.zh)}</span></h1></div>
@@ -300,15 +300,13 @@
   function copy(p,start='') {
     const {b,frames}=prepare(p);
     // Keep structured data inert, including story text that contains HTML.
-    const data=JSON.stringify({b,frames,start}).replace(/</g,'\\u003c');
+    const data=JSON.stringify({b,frames,start,SIZE}).replace(/</g,'\\u003c');
     return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
       <title>${html(b.title.en)} · Red Inkstone</title><style>body{background:#101933;color:white;margin:0;padding:clamp(14px,4vw,64px)}${css}</style>
       <main class="riDesk"></main><script type="application/json" id="data">${data}</script>
-      <script>const {b,frames,start}=JSON.parse(document.getElementById('data').textContent);
-      (${mount.toString()})(document.querySelector('main'),b,frames,${html.toString()});
-      const button=Array.from(document.querySelectorAll('.rdFilm button')).find(x=>x.getAttribute('aria-label')==='Shot '+start);
-      if(button)button.click();</script></html>`;
+      <script>const {b,frames,start,SIZE}=JSON.parse(document.getElementById('data').textContent);
+      (${mount.toString()})(document.querySelector('main'),b,frames,${html.toString()},null,start);</script></html>`;
   }
   RI.review={edition,marketOf,licences,modes,modeNames,continuity,storyboard,board,read,feedback,report,prepare,copy,css,mount,html,SIZE};
 })(globalThis.RI);

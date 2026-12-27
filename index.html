@@ -129,10 +129,10 @@ main{padding-top:0}.top{padding-top:96px}
 @media(max-width:820px){body[data-view=script] #toast{bottom:calc(198px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:1080px) and (max-height:620px){body[data-view=script] .look{position:relative;top:0}.scene{scroll-margin-top:130px}}
 </style>
-<div class="desk"><div class="look" id="look"><div class="pic pap" id="spic"><div class="wx"></div></div><div class="shade"></div><div class="lb"><p id="slug"></p><button class="btn sm glassb" id="from"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>Play from here</button></div></div>
+<div class="desk"><div class="look" id="look"><div class="pic pap" id="spic"><div class="wx"></div></div><div class="shade"></div><div class="shotTools"><button class="txt" id="undo" hidden>Undo</button><button id="tryPreview" type="button">Direct this shot</button></div><div class="lb"><p id="slug"></p><button class="btn sm glassb" id="from"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>Play from here</button></div></div>
 <div class="pane"><p class="s2" id="story" style="font-weight:600"></p><h1 id="se"></h1><div class="bar"><div class="seg" id="eps" role="group" aria-label="Episode"></div><div class="seg" id="langs" role="group" aria-label="Language"></div></div><div class="key" id="key"></div>
-<div class="bar"><span id="status" role="status"></span><button class="txt" id="undo" hidden>Undo</button><button class="txt" id="plant">Add some mistakes and see if we catch them</button></div><div id="about2"></div><div id="lines"></div></div></div>
-<form class="ask glass" id="askf"><div class="scopeBar"><label for="scope">Change</label><select id="scope" aria-describedby="scopeNote"></select><small id="scopeNote">Clothes change in every scene</small></div><label class="sr" for="ask">Ask for a change</label><input id="ask" maxlength="400" autocomplete="off"><button class="btn sm" id="askb">Change it</button></form>
+<div class="bar"><span id="status" role="status"></span><button class="txt" id="plant">Add some mistakes and see if we catch them</button></div><div id="about2"></div><div id="lines"></div></div></div>
+<form class="ask glass" id="askf"><span id="askInfo" role="status"></span><div class="scopeBar"><label for="scope">Change</label><select id="scope" aria-describedby="scopeNote"></select><small id="scopeNote">Clothes change in every scene</small></div><label class="sr" for="ask">Ask for a change</label><input id="ask" maxlength="400" autocomplete="off"><button class="btn sm" id="askb">Change it</button></form>
 </section>
 <section data-v="checks" hidden>
 <style>
@@ -283,9 +283,94 @@ summary{cursor:pointer;min-height:58px;font-weight:600;line-height:30px}.sch{bor
   <footer><button class="txt" id="discard" type="button">Keep the old version</button><button class="btn sm" id="applyChanges" type="button">Use the new version</button></footer>
 </dialog>
 <dialog id="redo" aria-labelledby="redoh"><form id="redof"><h2 id="redoh"></h2><p style="padding:0 24px 14px" class="s2">We’ll keep the characters and the main idea, and tell it in a new way.</p><div class="form"><label class="row"><span>Kind of story</span><select id="r-genre"></select></label><label class="row"><span>Who it’s for</span><select id="r-aud"></select></label><label class="row"><span>Where it’s shown</span><select id="r-market"></select></label><label class="row"><span>Your idea</span><input id="r-angle" placeholder="Optional" maxlength="300" autocomplete="off"></label></div><p id="redonote" role="status" style="padding:12px 24px 0;font-weight:500"></p><button class="btn red">Write it</button></form></dialog>
+<dialog id="direct" aria-labelledby="dirTitle">
+  <div class="dirHead"><div><span class="dirTag">Director’s view</span><h2 id="dirTitle"></h2></div>
+  <button id="dirClose" type="button" aria-label="Discard preview and close">×</button></div>
+  <div class="dirBody">
+    <div>
+      <div id="dirFrame">
+        <div id="oldArt"></div><div id="newArt"></div>
+        <span class="dirBefore">Original</span><span class="dirAfter">Preview</span>
+        <div class="dirBar" aria-hidden="true"><i>↔</i></div>
+        <input type="range" id="dirSplit" min="0" max="100" value="40" aria-label="Compare original and preview" aria-describedby="dirHelp">
+      </div>
+      <p id="dirHelp">Drag the divider to compare both versions.</p>
+      <div class="dirRow"><span id="dirShot"></span><button type="button" class="txt" id="dirReset">Reset</button></div>
+    </div>
+    <div class="dirPanel">
+      <div><h3>Scene lighting</h3><div id="dirLight" class="dirChoices"></div></div>
+      <div id="dirWardrobe">
+        <div class="dirRow"><h3>Costume</h3><select id="dirActor" aria-label="Choose character"></select></div>
+        <div class="dirChoices" id="dirColors"></div>
+        <p id="dirCount"></p>
+      </div>
+      <div id="dirAct"><h3>Expression</h3><div class="dirChoices" id="dirMood"></div></div>
+      <p id="dirInfo" role="status"></p>
+      <button type="button" class="btn" id="dirSave">Apply &amp; view script</button>
+    </div>
+  </div>
+</dialog>
+<style>
+#direct{width:min(1140px,96vw);max-width:none;max-height:94dvh;overflow:auto;background:#101934;color:white;border:1px solid #ffffff32;border-radius:18px;margin:auto;padding:clamp(14px,2.5vw,32px);overscroll-behavior:contain}
+#direct::backdrop{background:#030711db;backdrop-filter:blur(14px)}
+body:has(#direct[open]){overflow:hidden}
+#direct h2{font-size:clamp(1.35rem,2vw,1.95rem);margin:0}
+.dirHead,.dirRow{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.dirHead{margin-bottom:19px}.dirTag{font-weight:700;color:#ffda64;letter-spacing:.1em;font-size:.78rem;text-transform:uppercase}
+#dirClose{flex:none;font:400 26px/1 Arial;background:#ffffff18;border-radius:50%;height:42px;width:42px}
+.dirBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,31%);gap:clamp(18px,2.5vw,36px)}
+#dirFrame{--cut:40%;aspect-ratio:16/9;position:relative;border-radius:9px;overflow:hidden;background:#000}
+#dirFrame :is(#oldArt,#newArt,svg,input){position:absolute;inset:0;width:100%;height:100%;margin:0}
+#newArt{clip-path:inset(0 0 0 var(--cut))}
+#dirFrame input{opacity:0;cursor:ew-resize;appearance:none;padding:0;touch-action:pan-y}
+#dirFrame:focus-within{outline:3px solid white;outline-offset:4px}
+.dirBar{position:absolute;height:100%;left:var(--cut);width:3px;background:white;top:0;transform:translateX(-50%);box-shadow:0 0 5px #0004}
+.dirBar i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:white;color:#111831;font:700 20px/1 Arial}
+#dirFrame span{position:absolute;top:12px;font-size:.82rem;font-weight:700;padding:4px 10px;border-radius:5px}
+.dirBefore{left:12px;background:#0a102bd9}.dirAfter{right:12px;background:#ffda64;color:#111831}
+#direct p{font-size:.92rem;color:#d6dded;line-height:1.42;margin:7px 0}
+#dirHelp{text-align:center}
+.dirRow{margin-top:10px}.dirPanel .dirRow{margin:0}
+#direct h3{font-size:1rem;font-weight:700}
+.dirPanel{display:flex;flex-direction:column;gap:15px}
+.dirChoices{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.dirChoices button,#dirActor{border-radius:7px;background:#ffffff0c;color:white;border:1px solid #ffffff48;min-height:38px;font:600 .92rem/1.25 system-ui;padding:6px 11px}
+#dirActor{max-width:60%;background:#17213f;padding:4px 10px;min-height:34px}
+.dirChoices button[aria-pressed=true]{background:#fff;color:#101934}
+#dirColors button{width:37px;min-height:37px;padding:0;border-radius:50%;background:var(--color);border:2px solid #ffffff50}
+#dirColors button[aria-pressed=true]{box-shadow:0 0 0 2px #101934,0 0 0 4px white}
+#dirSave{width:100%}
+#dirInfo{margin-top:auto!important}
+#direct button:hover{filter:brightness(1.18)}
+#directFilm{position:absolute;z-index:8;top:calc(16px + env(safe-area-inset-top,0px));left:16px;background:#060e23c9;color:white}
+#theatre.idle #directFilm,#theatre:has(#thend:not([hidden])) #directFilm{opacity:0;pointer-events:none}
+#askInfo{grid-column:1/-1;font-size:.9rem;line-height:1.3;color:#ffe495;max-height:4em;overflow:auto}
+#askInfo:empty{display:none}
+#askf:has(#askInfo:not(:empty)){box-shadow:0 12px 38px #0005}
+.shotTools{position:absolute;z-index:5;right:20px;top:134px;display:flex;gap:8px}
+.shotTools #undo,.shotTools #tryPreview{background:#060e23e0;padding:8px 12px;border:1px solid #ffffff4a;color:white;border-radius:8px;font-size:.94rem;font-weight:600;min-height:36px}
+.shotTools button:hover{filter:brightness(1.4)}
+@media(max-width:1080px){.shotTools{top:8px;right:12px}}
+@media(min-width:1081px){#look #spic{top:116px;bottom:88px}}
+
+@media(max-width:880px){
+ .dirBody{grid-template-columns:1fr;gap:10px}.dirPanel{gap:11px}
+ .dirHead{margin-bottom:10px}#dirHelp{font-size:.82rem}#dirFrame span{top:6px}
+ #dirShot{font-size:.9rem}.dirPanel .dirChoices button{padding:5px 9px}
+ .dirRow{margin-top:4px}
+ .look .lb #slug{font-size:.91rem}
+ body[data-view=script] .look{height:26svh}
+ body[data-view=script] .scene{scroll-margin-top:calc(130px + 26svh)}
+ #lines{padding-bottom:132px}
+ #askf{padding:6px 8px;gap:4px}
+ #askf .scopeBar{font-size:.85rem;padding:0}
+ #scopeNote{display:none}
+ #askf .btn{min-height:42px}
+}
+</style>
 <div id="theatre" role="dialog" aria-modal="true" aria-label="Film" hidden><div id="screen" class="pap" data-a="fill"><div class="wx"></div></div><div class="cap" id="cap" aria-live="off"></div><div id="tcard" class="pap" hidden></div>
 <div id="thend" hidden><p class="zt" lang="zh" id="endz"></p><h2 id="endt"></h2><div id="endl"></div><div class="go"><button class="btn" id="again">Play again</button><button class="btn q" id="tolabel">See what’s true</button><button class="btn q" id="toscript">Edit the script</button><button class="btn q" id="toshare">Get the files</button></div></div>
-<button class="pb pp1 sm" id="thskip" type="button">Skip to the guessing</button><button class="ico" id="thx" aria-label="Close the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln2" d="M6 6l12 12M18 6L6 18"/></svg></button>
+<button class="btn sm" id="directFilm">Direct this shot</button><button class="pb pp1 sm" id="thskip" type="button">Skip to the guessing</button><button class="ico" id="thx" aria-label="Close the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln2" d="M6 6l12 12M18 6L6 18"/></svg></button>
 <div class="ctl glass" id="ctl"><div class="prog" id="prog"></div><div class="r"><div class="g"><button class="ico" id="prev" aria-label="Previous shot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button><button class="ico" id="pp" aria-label="Pause"></button><button class="ico" id="next" aria-label="Next shot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/></svg></button></div><div class="seg" id="langs2" role="group" aria-label="Subtitles"></div><div class="g" style="gap:8px"><button class="tb" id="snd" aria-pressed="true">Sound</button><button class="tb" id="voice" aria-pressed="true" title="The voices are in English" hidden>Voices</button><button class="tb" id="asp" title="Frame shape">Fill Screen</button></div></div></div></div>
 <style>
 /* ---------- the cinema look: hand-cut lettering, soft round text, ticket colours ---------- */

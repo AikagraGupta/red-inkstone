@@ -118,6 +118,33 @@ def check_play(page):
     assert page.evaluate("RI.app.p.characters[0].look.hat")
     assert not errors, errors
     print("Pick, dress, watch, guess and ticket passed.")
+def check_direct(page):
+    page.set_default_timeout(6000)
+    page.route("https://**/*", lambda r: r.abort())
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(url + "#script")
+    page.click('#eps [data-k="3"]')
+    page.click('[data-scene="3.2"]')
+    page.wait_for_function("document.querySelector('#from').dataset.id.startsWith('3.2')")
+    # 3.2C is the shot with Cho in it
+    page.evaluate("document.querySelector('#from').dataset.id = '3.2C'")
+    page.click("#tryPreview")
+    page.click("#dirClose")
+    assert page.locator("#tryPreview").is_visible()
+    page.click("#tryPreview")
+    page.select_option("#dirActor", "cho")
+    page.click("#dirColors button:nth-child(2)")
+    page.click("#dirMood button:nth-child(3)")
+    page.click("#dirSave")
+    page.wait_for_selector("#ask:visible")
+    assert page.input_value("#scope") == "3.2"
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") == "#ffd032"
+    page.click("#undo")
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") != "#ffd032"
+    page.reload()
+    page.wait_for_selector("#ask:visible")
+    assert page.evaluate("RI.app.p.characters[0].look.cloth") != "#ffd032"
+    print("Mobile director, discard, apply, undo and reload passed.")
 
 
 def check_edits(page):
@@ -200,6 +227,7 @@ if __name__ == "__main__":
                 browser = runtime.chromium.launch(channel="chrome")
                 check_play(browser.new_page(reduced_motion="reduce"))
                 check(browser.new_page(reduced_motion="reduce"))
+                check_direct(browser.new_page(reduced_motion="reduce"))
                 check_edits(browser.new_page(reduced_motion="reduce"))
                 browser.close()
         finally:

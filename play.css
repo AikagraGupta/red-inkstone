@@ -39,7 +39,7 @@
 
 /* 3. watch */
 #thskip{display:none}.game #thskip{display:inline-flex;position:absolute;z-index:6;left:22px;top:20px}.w8{margin-top:18px;font-weight:700;font-size:1.25rem;max-width:22ch}
-.game #langs2,.game #asp{display:none}
+.game #langs2,.game #asp,.game #directFilm{display:none}
 
 /* 4. guess */
 #gdots{display:flex;gap:10px}#gdots i{width:22px;height:22px;border-radius:50%;border:4px solid #ffffff70}#gdots [data-s=on]{border-color:#ffd92e}#gdots [data-s=ok]{background:#e0200d;border-color:#e0200d}#gdots [data-s=no]{border-color:#ffffff50;background:#ffffff50}
@@ -62,6 +62,7 @@
 @media(min-width:821px) and (max-height:720px){.g-panel{gap:14px;padding-top:84px;padding-bottom:20px}#g-home .zt{font-size:3.250rem}#deck>*{width:78px}#gsay{min-height:2.6em}.pb{min-height:64px}}
 
 @media(max-width:820px){
+#hdr .hr a{white-space:nowrap;padding:0 6px;font-size:.9375rem}#hdr .hbtn{padding:0 4px;gap:6px}
 #hdr{grid-template-columns:auto 1fr;display:grid;padding:0 14px;height:62px}#hdr .brand b{font-size:1.25rem}#hdr .hr{grid-column:2}#rail{grid-column:1/-1;position:fixed;top:64px;left:12px;right:12px;justify-content:space-between;padding:4px;gap:0}#rail li>*{padding:0 9px;font-size:.8125rem;min-height:32px;gap:5px}#rail [data-s=ok]>*::before{width:8px;height:8px}body{padding-bottom:0}
 .g-pic{bottom:auto!important;height:46svh}.g-shade,#g-home .g-shade,#mk .g-shade{background:linear-gradient(to bottom,transparent 26svh,var(--bg) 46svh)}
 .g-panel,#g-home .g-panel,#mk .g-panel{width:auto;padding:calc(46svh - 40px) 20px 24px;justify-content:flex-start;gap:14px;min-height:100svh}.g-panel h1{font-size:1.875rem}.pb{width:100%;min-height:66px;font-size:1.375rem}.pb.sm{width:auto;font-size:1.0625rem;min-height:52px;padding-inline:28px}#ghow{text-wrap:balance}#gwhy>div{min-height:138px}

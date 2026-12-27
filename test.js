@@ -33,7 +33,7 @@ await ok('a modern owner’s character is caught', () => { const p = copy(RI.sam
 await ok('every fact cites a source we hold', () => { let n = 0; for (const k of Object.values(RI.packs)) for (const [id, f] of Object.entries(k.facts)) { n++; assert(f.src.length && f.src.every(x => k.sources[x]), k.id + '.' + id); if (f.s === 'agreed') assert(f.src.length > 1 || f.src[0] === 'edb', k.id + '.' + id); } assert(n >= 100); });
 const c = new Client({ name: 'test', version: '1' }); await c.connect(new StdioClientTransport({ command: process.execPath, args: ['server.js'] }));
 const call = async (name, a) => { const r = await c.callTool({ name, arguments: a }); return { err: r.isError, t: r.content[0].text }; }, project = copy(RI.sample);
-await ok('MCP lists eight tools', async () => assert.equal((await c.listTools()).tools.length, 8));
+await ok('MCP lists nine tools', async () => assert.equal((await c.listTools()).tools.length, 9));
 await ok('MCP culture_lookup', async () => assert.equal(JSON.parse((await call('culture_lookup', { query: '白蛇' })).t).id, 'whitesnake'));
 await ok('MCP world_check', async () => assert.equal(JSON.parse((await call('world_check', { project })).t).puppets, 4));
 await ok('MCP story_template', async () => assert(JSON.parse((await call('story_template', { pack: 'fox' })).t).facts.form));
@@ -41,12 +41,17 @@ await ok('MCP culture_verify', async () => assert.equal(JSON.parse((await call('
 await ok('MCP culture_translate', async () => assert(JSON.parse((await call('culture_translate', { project })).t).glossary.length > 4));
 await ok('every frame and ticket is clean SVG', () => { const c = Object.fromEntries(RI.sample.characters.map(x => [x.id, x])), twice = s => (s.match(/<[^>]*?\s([\w-]+)="[^"]*"[^>]*?\s\1="[^>]*>/) || [])[0]; for (const e of RI.sample.episodes) for (const s of e.scenes) for (const h of s.shots) for (const a of ['16:9', '9:16', '2.39']) assert.equal(twice(RI.stage.frame(h, c, { aspect: a })), undefined); for (const id of Object.keys(RI.print.TICKETS)) assert.equal(twice(RI.print.ticket(id)), undefined); });
 await ok('MCP guofeng_draw', async () => assert((await call('guofeng_draw', { project, shot: '3.2A', aspect: '9:16' })).t.startsWith('<svg')));
+await ok('MCP storyboard_plan', async () => {
+  const plan = JSON.parse((await call('storyboard_plan', { project })).t);
+  assert.ok(plan.shots.length && plan.shots[0].lens && plan.shots[0].lines.length);
+  assert.ok(plan.continuity.total && plan.continuity.percent >= 75);
+});
 await ok('MCP market_review', async () => assert(JSON.parse((await call('market_review', { project, market: 'pt' })).t).review.some(x => x.type === 'duty')));
 await ok('MCP script_export', async () => { assert((await call('script_export', { project, format: 'fdx', lang: 'zh' })).t.includes('<FinalDraft')); assert.match((await call('script_export', { project, format: 'srt', lang: 'pt', episode: 1 })).t, /^1\n00:00:0/); });
 await ok('MCP script_export gives the story label', async () => assert((await call('script_export', { project, format: 'label_svg' })).t.includes('<svg')));
 await ok('MCP explains a bad request', async () => assert((await call('guofeng_draw', { project, shot: '9.9Z' })).err)); await c.close();
 const srv = spawn(process.execPath, ['server.js', '--a2a', '8799'], { stdio: ['ignore', 'ignore', 'pipe'] }); await new Promise(r => srv.stderr.once('data', r));
-try { await ok('A2A agent card and message/send', async () => { const card = await (await fetch('http://127.0.0.1:8799/.well-known/agent-card.json')).json(); assert.equal(card.skills.length, 8); const r = await (await fetch('http://127.0.0.1:8799/', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'message/send', params: { message: { role: 'user', messageId: 'a', kind: 'message', parts: [{ kind: 'data', data: { skill: 'culture_lookup', input: { query: 'fox' } } }] } } }) })).json(); assert.equal(r.result.parts[0].data.id, 'fox'); }); } finally { srv.kill(); }
+try { await ok('A2A agent card and message/send', async () => { const card = await (await fetch('http://127.0.0.1:8799/.well-known/agent-card.json')).json(); assert.equal(card.skills.length, 9); const r = await (await fetch('http://127.0.0.1:8799/', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'message/send', params: { message: { role: 'user', messageId: 'a', kind: 'message', parts: [{ kind: 'data', data: { skill: 'culture_lookup', input: { query: 'fox' } } }] } } }) })).json(); assert.equal(r.result.parts[0].data.id, 'fox'); }); } finally { srv.kill(); }
 // The standalone server, against a stand-in that answers in the format Gemini documents
 { const { createServer } = await import('node:http'); let got; const g = createServer(async (q, r) => { let b = ''; for await (const d of q) b += d; got = { key: q.headers['x-goog-api-key'], body: JSON.parse(b) }; r.writeHead(200); r.end(JSON.stringify({ candidates: [{ finishReason:'STOP', content: {parts:[{ text: '{"ok":1}' }]} }] })); }); await new Promise(y => g.listen(8797, '127.0.0.1', y));
   const s = spawn(process.execPath, ['serve.js'], { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, PORT: '8796', HOST: '127.0.0.1', GEMINI_API_KEY: 'test-only', GEMINI_BASE: 'http://127.0.0.1:8797', APP_PASSWORD: '' } }); await new Promise(y => s.stdout.once('data', y));

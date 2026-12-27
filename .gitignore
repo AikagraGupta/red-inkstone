@@ -7,3 +7,7 @@
 node_modules/
 voices/*.mp3
 !voices/all.mp3
+
+.vercel
+dist/
+__pycache__/
