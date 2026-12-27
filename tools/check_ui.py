@@ -14,13 +14,15 @@ def check(page):
     page.set_default_timeout(15000)
     page.route("https://**/*", lambda route: route.abort())
     page.goto(url)
-    page.locator("#ps button").first.click()
-    page.locator("nav a[href='#make']").click()
-    page.fill("#f-angle", "Keep this angle")
+    page.click("#deck .mk0")
+    page.wait_for_selector("#mknext:visible")
     page.locator('[name=pack][value=own]').check(force=True)
     page.fill("#f-own", "Lanterns")
     page.locator("#research summary").click()
     page.fill("#notes", "Paper lanterns")
+    for _ in range(3):
+        page.click("#mknext")
+    page.fill("#f-angle", "Keep this angle")
     for _ in range(2):
         page.reload()
         assert page.input_value("#f-angle") == "Keep this angle"
@@ -45,11 +47,15 @@ def check(page):
         route.fulfill(json={"text": json.dumps(data)})
 
     page.route("**/api/sample", answer)
+    page.wait_for_selector("#mknext:visible")
     page.locator('[name=pack][value=taihang]').check(force=True)
+    page.click("#mknext")
     page.locator('[name=genre][value=drama]').check(force=True)
+    page.click("#mknext")
+    page.click("#mknext")
     page.click("#run")
     page.wait_for_selector("#retry:visible")
-    page.click("nav a[href='#system']")
+    page.click("#hdr a[href='#system']")
     page.click("#job")
     page.click("#retry")
     page.wait_for_selector("#seeit:visible")
@@ -57,7 +63,7 @@ def check(page):
     page.click("#seeit")
     page.wait_for_selector("#theatre:visible")
     page.keyboard.press("Escape")
-    page.click("#tabs a[href='#deliver']")
+    page.goto(url + "#deliver")
     page.click("section[data-v='deliver'] a[href='#making']")
     page.wait_for_selector("#mfeed:visible")
     assert page.locator("#mfeed").inner_text().count("Interrupted") == 1
@@ -67,7 +73,7 @@ def check(page):
         p.title.en = 'Personal edit';
         localStorage.setItem('ri.ed.' + p.id, JSON.stringify(p));
     }""")
-    page.click("nav a[href='#make']")
+    page.goto(url + "#make")
     page.click("#replay")
     page.click("#fast")
     page.click("#seeit")
@@ -80,15 +86,47 @@ def check(page):
     print("Draft persistence, interrupted run, history and isolated replay passed.")
 
 
+def check_play(page):
+    """The path everybody sees: pick, dress, watch, guess, ticket. It must work with no AI at all."""
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(8000)
+    page.route("https://**/*", lambda r: r.abort())
+    page.goto(url)
+    assert page.locator("#deck [role=radio]").count() == 7
+    page.click("#gplay")
+    before = page.evaluate("JSON.stringify(RI.app.p.characters[0].look)")
+    page.click('[data-part=hat] [data-turn="1"]')
+    assert page.evaluate("JSON.stringify(RI.app.p.characters[0].look)") != before
+    page.click("#hundo")
+    assert page.evaluate("JSON.stringify(RI.app.p.characters[0].look)") == before
+    page.click('[data-part=hat] [data-turn="1"]')
+    page.click("#hgo")
+    page.wait_for_selector("#theatre:visible")
+    page.click("#thskip")
+    for answer in page.evaluate("RI.quiz(RI.app.p).map(q => q.a)"):
+        page.click(f'#gans [data-k="{answer}"]')
+        assert page.inner_text("#gyes") == "Yes!"
+        page.click("#gnext")
+    page.wait_for_selector("#tkh:visible")
+    assert page.inner_text("#tkh") == "You got every one!"
+    page.reload()
+    assert page.inner_text("#tkh") == "You got every one!"
+    page.click("#tknext")
+    page.wait_for_selector("#deck:visible")
+    assert page.inner_text("#dcount") == "1 of 7 collected"
+    assert page.evaluate("RI.app.p.characters[0].look.hat")
+    assert not errors, errors
+    print("Pick, dress, watch, guess and ticket passed.")
+
+
 def check_edits(page):
     errors, prompts = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(8000)
     page.route("https://**/*", lambda r: r.abort())
     page.goto(url)
-    page.locator("#ps button").first.click()
-    page.click("#bmore")
-    page.click('#tabs a[href="#script"]')
+    page.goto(url + "#script")
     page.click('#eps [data-k="3"]')
     page.click('[data-scene="3.2"]')
     assert page.input_value("#scope") == "3.2"
@@ -134,7 +172,7 @@ def check_edits(page):
     assert page.evaluate(read) == acting
     page.click("#undo")
     assert page.evaluate(read) == before
-    page.click('nav a[href="#characters"]')
+    page.goto(url + "#characters")
     page.click('[data-tab="Person"]')
     page.fill('[data-f="en"]', "Mei")
     page.fill('[data-f="zh"]', "阿梅")
@@ -160,6 +198,7 @@ if __name__ == "__main__":
             assert url.startswith("http://127.0.0.1:")
             with sync_playwright() as runtime:
                 browser = runtime.chromium.launch(channel="chrome")
+                check_play(browser.new_page(reduced_motion="reduce"))
                 check(browser.new_page(reduced_motion="reduce"))
                 check_edits(browser.new_page(reduced_motion="reduce"))
                 browser.close()

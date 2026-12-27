@@ -22,15 +22,21 @@ Settings, all optional, go in `.env`: `GEMINI_MODEL`, `PORT`, `HOST`, `RUNS_PER_
 
 ### Start here
 
-1. On **Home**, choose who’s making something. It only sets the defaults and the order of the rows.
-2. Press **Watch a story being written**. It takes about half a minute and needs no key. The real agent runs on saved answers: the first drafts are Gemini’s, unedited, and the better ones come from the edited story. The checks run for real, send three drafts back and repair two lines.
-3. **Make a story** asks for a legend, a form, an audience and a country, and lists what will happen. **Write it with Gemini** sends the brief and story context to the model. One run makes several billable requests.
-4. The run page shows every step as it happens: each request to the model, each tool, how long it took and what came back. When it’s done, press **Watch it now**.
-5. Each story has four pages. **Watch** plays the film. **Script** is where you read and change it. **Checks** answers four questions: is it true, does the story add up, is it OK to show in other countries, and who owns it. **Share** is where you ask for opinions, download files and note permissions.
-6. **How it works** explains the steps and the three circles. **Try the tools**, on the same page, runs each tool by hand. Type a claim, break a plot, draw a shot.
-7. In **Script**, choose **All scenes** for the current episode or select a scene beside its heading. For example, open episode 3 of **The Grass Dragon**, choose **Change this scene** beside scene 3.2 and ask “Make it a storm. Give Cho a yellow coat.” Scene selection limits script, weather and acting edits. Clothes and other appearance changes follow the character throughout the story. The studio retries an out-of-scope proposal once and rejects it if it still exceeds the selection. Review the before and after pictures and text, then press **Use the new version** or **Keep the old version**. The example above was tested with live Gemini.
-8. **Characters** starts from anyone in any story, or from nobody. Change age, height, build, skin, 18 hairstyles, face paint, glasses, hats, clothes, patterns, layers, colours, pose and mood. **Swap them in** redraws every shot of a finished story, and can change the name in every line. **Write a new story with them** sends up to three to the writer, who must use them; their names and looks are put back exactly as you made them.
-9. **Activity**, at the top right, lists everything done on the page. Every edit runs the checks again.
+1. **Pick** a legend on the first page. There are seven, and each one opens with a question.
+2. **Dress** your hero. The arrows sit beside the hat, hair and clothes they change. The outfit shows up in every shot of the film and on your ticket.
+3. **Watch** the film, or skip it.
+4. **Guess** what’s real. Five things from the film, three answers: it’s real, nobody agrees, or we made it up. Every answer says why and links to the source. `core/quiz.js` holds the questions, and `npm test` checks each answer against `core/kb.js`.
+5. Get your **ticket** stamped. Save it as a picture, go on to the next legend, or press **Change this story** to open the tools below. None of this needs a key.
+
+**Make your own**, the last ticket on the first page, asks four questions, one at a time: which legend, what kind of story, who it’s for and who’s in it. **Watch one being written** shows the real agent running on saved answers: the first drafts are Gemini’s, unedited, and the better ones come from the edited story. The checks run for real, send three drafts back and repair two lines. With a key, **Write it** sends the brief and story context to the model. One run makes several billable requests, and the run page shows each one. A new story then goes down the same path, with guesses made from its own lines.
+
+### The tools behind each story
+
+- **Change it** is the script. **Check it** answers four questions: is it true, does the story add up, is it OK to show in other countries, and who owns it. **Download it** is where you ask for opinions, get files and note permissions. The story’s name, on the left, opens the pictures.
+- **How it works** explains the steps and the three circles. **Try the tools**, on the same page, runs each tool by hand. Type a claim, break a plot, draw a shot.
+- In **Script**, choose **All scenes** for the current episode or select a scene beside its heading. For example, open episode 3 of **The Grass Dragon**, choose **Change this scene** beside scene 3.2 and ask “Make it a storm. Give Cho a yellow coat.” Scene selection limits script, weather and acting edits. Clothes and other appearance changes follow the character throughout the story. The studio retries an out-of-scope proposal once and rejects it if it still exceeds the selection. Review the before and after pictures and text, then press **Use the new version** or **Keep the old version**. The example above was tested with live Gemini.
+- **Characters** starts from anyone in any story, or from nobody. Change age, height, build, skin, 18 hairstyles, face paint, glasses, hats, clothes, patterns, layers, colours, pose and mood. **Swap them in** redraws every shot of a finished story, and can change the name in every line. **Write a new story with them** sends up to three to the writer, who must use them; their names and looks are put back exactly as you made them.
+- **Activity**, at the top right, lists everything done on the page. Every edit runs the checks again.
 
 The server defaults to Gemini 3.1 Flash-Lite. It requests structured data for the world, episodes and revisions, then validates the proposed edits locally. A run carries on while you look at other pages, and a button brings you back to it. Use the status button to return to a failed run and resume using the completed outline and parts. Starting a new run replaces the previous retry point. Stopping, reloading or closing the page loses this temporary progress. A request already sent may still consume quota.
 
@@ -84,7 +90,7 @@ This catches contradictions between listed events. It does not judge whether a p
 
 ## Your stories
 
-Every story you write is kept in the browser and shown on Home. **Tell it another way** takes a finished world into another form and keeps its cast, rules and core idea. The project file under Files opens again from Home, on any computer.
+Every story you write is kept in the browser and shown below the tickets on the first page. **Tell it another way** takes a finished world into another form and keeps its cast, rules and core idea. The project file opens again on any computer from **Open a story you saved**, at the bottom of Download it.
 
 ## How the record works
 
@@ -98,15 +104,15 @@ When writing with saved characters, the studio checks the storyboard for each se
 
 A character is one small object, `look`. `RI.stage.LOOK` lists every choice, and `cleanLook` drops anything not on the list.
 
-`core/print.js` is the ticket press: flat inks, one dark key line, five layouts, and two ink sets for the five built-in subjects and the blank ticket. `core/stage.js` draws every storyboard frame from the same inks. `art/` holds printed plates for the built-in stories. A story written live gets its tickets drawn on the spot.
+`core/print.js` is the ticket press: flat inks, one dark key line, five layouts, and two ink sets for the seven built-in subjects and the blank ticket. `core/stage.js` draws every storyboard frame from the same inks. `art/` holds printed plates for the built-in stories. A story written live gets its tickets drawn on the spot.
 
-The film plays full screen, wide on a computer and upright on a phone, with ticket title cards between episodes. `sound.js` makes the ambience in the browser from each shot's sound note, with no recordings. Keys: Space pauses, arrows change shot, M mutes, Esc closes.
+The film plays full screen, wide on a computer and upright on a phone, with ticket title cards between episodes. `sound.js` makes the ambience in the browser from each shot's sound note. The voices are recordings made ahead of time with Kokoro, one for each line. Keys: Space pauses, arrows change shot, M mutes, Esc closes.
 
-The main button is white or red and the rest are clear, so the pictures carry the colour. The app supports higher contrast, less transparency and less motion.
+On the path everybody sees, the gold ticket-shaped button always moves you on and sits on the left under the words. In the tools, the main button is white or red. The app supports higher contrast, less transparency and less motion.
 
 ## Limits
 
-- Five subjects are built in, with 102 sourced facts. Custom subjects use web research or writer-supplied notes, which require human review.
+- Seven legends are built in, with 143 sourced facts. Custom subjects use web research or writer-supplied notes, which require human review.
 - Period and custom checks are pattern rules. They catch listed mistakes, not every mistake.
 - Character consistency is exact because frames are drawn from one puppet. That says nothing about a separate image or video model used later.
 - The Cantonese and Portuguese need a native reader before release, and the Hakka line needs the troupe.

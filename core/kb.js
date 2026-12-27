@@ -192,6 +192,100 @@
         { re: '龍珠|悟飯|Dragon ?Ball|Goku|大話西遊|至尊寶|紫霞仙子|黑神話|Black Myth|天命人|Destined One|Lego', fact: 'stone', msg: 'That belongs to a modern film, game or comic with an owner. Only the 1592 novel is free to use.', fix: 'Use what the novel gives you, or invent your own.' },
         { re: 'Buddha[^.]{0,20}(silly|stupid|idiot)|禿驢', fact: 'palm', msg: 'This would offend a living faith. The novel’s own comedy is aimed at officials.' }
       ]
+    },
+    redchamber: {
+      id: 'redchamber', zh: '紅樓夢・石頭記', en: 'Dream of the Red Chamber', kind: 'public', region: 'Beijing, 18th century', era: 'pre1900',
+      blurb: 'A leftover stone, a girl who owes a debt of tears, and a stranger writing in the margins in red.',
+      sources: {
+        hlm: { t: '紅樓夢', by: 'Cao Xueqin', kind: 'Public-domain text', url: 'https://www.gutenberg.org/ebooks/24264' },
+        wikih: { t: 'Dream of the Red Chamber', by: 'Wikipedia', kind: 'Reference', url: 'https://en.wikipedia.org/wiki/Dream_of_the_Red_Chamber' },
+        wikiz: { t: 'Zhiyanzhai', by: 'Wikipedia', kind: 'Reference', url: 'https://en.wikipedia.org/wiki/Zhiyanzhai' },
+        sanz: { t: '脂硯齋和畸笏叟是誰', by: '紅學研究 essay', kind: 'Secondary', url: 'https://m.sanzang5.net/redmansion/hongloumenga/17/12855-677.html' },
+        lai: { t: '脂硯齋略考', by: '書史小齋', kind: 'Secondary', url: 'https://davidlai1988.wordpress.com/2021/01/03/%E8%84%82%E7%A1%AF%E9%BD%8B%E7%95%A5%E8%80%83/' },
+        jhm: { t: '紅樓夢（脂硯齋重評石頭記）, notes on the jiaxu copy', by: 'jhmsg.com', kind: 'Secondary', url: 'http://jhmsg.com/hongloumeng.html' },
+        arx: { t: 'Multiple Authors Detection: A Quantitative Analysis of Dream of the Red Chamber', by: 'Hu, Wang and Wu', kind: 'Academic', url: 'https://arxiv.org/pdf/1412.6211' },
+        gaoe: { t: 'Gao E', by: 'Wikipedia', kind: 'Reference', url: 'https://en.wikipedia.org/wiki/Gao_E' }
+      },
+      facts: {
+        stone: { s: 'primary', en: 'The goddess Nüwa made 36,501 stones to mend the sky and used 36,500. One was left over.', src: ['hlm'], q: '媧皇氏只用了三萬六千五百塊，只單單剩了一塊未用', nums: ['36501', '36500', '1'] },
+        peak: { s: 'primary', en: 'The leftover stone was dropped at the foot of Qinggeng Peak.', src: ['hlm'], q: '便棄在此山青埂峰下' },
+        tenyears: { s: 'primary', en: 'The first chapter says Cao Xueqin worked on the book for ten years and revised it five times.', src: ['hlm'], q: '披閱十載，增刪五次', nums: ['10', '5'] },
+        poem: { s: 'primary', en: 'Its opening poem calls the book pages of nonsense and a handful of bitter tears.', src: ['hlm'], q: '滿紙荒唐言，一把辛酸淚' },
+        taste: { s: 'primary', en: 'The poem ends by asking who will understand what the book really tastes of.', src: ['hlm'], q: '都云作者痴，誰解其中味' },
+        titles: { s: 'primary', en: 'The book lists its own other names, starting with The Story of the Stone.', src: ['hlm'], q: '改《石頭記》為《情僧錄》' },
+        truefalse: { s: 'primary', en: 'A gate in a dream says that when the false is taken for true, the true becomes false.', src: ['hlm'], q: '假作真時真亦假，無為有處有還無' },
+        plant: { s: 'primary', en: 'A crimson pearl plant was kept alive by a servant of the gods, who watered it with sweet dew every day.', src: ['hlm'], q: '日以甘露灌溉' },
+        tears: { s: 'primary', en: 'Reborn as a girl, the plant repays him with all the tears of her life.', src: ['hlm'], q: '把我一生所有的眼淚還他' },
+        jade: { s: 'primary', en: 'The boy Baoyu is born with a piece of coloured jade in his mouth.', src: ['hlm'], q: '嘴裡便銜下一塊五彩晶瑩的玉來' },
+        met: { s: 'primary', en: 'When Baoyu first sees Daiyu he says he has met her before.', src: ['hlm'], q: '這個妹妹我曾見過的' },
+        blossom: { s: 'primary', en: 'Daiyu buries fallen blossom and sings a song about it.', src: ['hlm'], q: '花謝花飛花滿天' },
+        water: { s: 'primary', en: 'Baoyu says girls are made of water and men are made of mud.', src: ['hlm'], q: '女兒是水作的骨肉，男人是泥作的骨肉' },
+        vow: { s: 'primary', en: 'A song in chapter 5 sets the match of gold and jade against the promise between the plant and the stone.', src: ['hlm'], q: '俺只念木石前盟', nums: ['5'] },
+        notes: { s: 'agreed', en: 'Early copies were made by hand and carry readers’ notes in red or black ink. The best-known notes are signed Red Inkstone, 脂硯齋.', src: ['wikih', 'wikiz', 'sanz'] },
+        who: { s: 'conflict', en: 'Nobody knows who Red Inkstone was. Scholars have suggested the author’s cousin and second wife, an uncle, another relative, or several people sharing a name.', src: ['wikiz', 'sanz', 'lai'] },
+        jiaxu: { s: 'agreed', en: 'One hand copy is named after the year jiaxu, 1754.', src: ['wikih', 'sanz'], nums: ['1754'] },
+        weep: { s: 'agreed', en: 'A note in the jiaxu copy says the author died, his tears all spent, before the book was finished.', src: ['jhm', 'lai'], q: '書未成，芹為淚盡而逝' },
+        death: { s: 'conflict', en: 'When did he die? Some read that note as 1763. Others argue for 1764.', src: ['jhm', 'sanz'], nums: ['1763', '1764'] },
+        eighty: { s: 'agreed', en: 'The early hand copies run to eighty chapters. The first printed edition, in 1791, has 120.', src: ['wikih', 'arx'], nums: ['80', '1791', '120'] },
+        ending: { s: 'conflict', en: 'Who wrote the last forty chapters? Many scholars named Gao E. Others think he and Cheng Weiyuan edited an existing manuscript.', src: ['arx', 'gaoe', 'wikih'], nums: ['40'] }
+      },
+      text: '三萬六千五百零一塊。媧皇氏只用了三萬六千五百塊，只單單剩了一塊未用，便棄在此山青埂峰下。披閱十載，增刪五次。滿紙荒唐言，一把辛酸淚。都云作者痴，誰解其中味。改《石頭記》為《情僧錄》。假作真時真亦假，無為有處有還無。日以甘露灌溉。把我一生所有的眼淚還他。嘴裡便銜下一塊五彩晶瑩的玉來。這個妹妹我曾見過的。花謝花飛花滿天，紅消香斷有誰憐。女兒是水作的骨肉，男人是泥作的骨肉。俺只念木石前盟。書未成，芹為淚盡而逝。',
+      deny: [
+        { re: '(Cao Xueqin|曹雪芹)[^.。]{0,24}(finished|completed) (the|his) (book|novel)|曹雪芹[^。]{0,8}(寫完|完成了)', fact: 'weep', msg: 'The note in the margin says he died before the book was finished.', fix: 'Say he left it unfinished.' },
+        { re: '(Red Inkstone|脂硯齋)[^.。]{0,10}( was (his|her|a) (wife|uncle|cousin|brother|woman|man)|是(他的|曹雪芹的)?(妻子|叔叔|堂兄|女子))', fact: 'who', msg: 'Nobody knows who Red Inkstone was.', fix: 'Say “some think”, and mark the line as argued over.' },
+        { re: '陳曉旭|歐陽奮強|王立平|1987 (TV|television)|87版', fact: 'titles', msg: 'That belongs to the 1987 television series, which has an owner.', fix: 'Use the old book, or invent your own.' }
+      ]
+    },
+    opera: {
+      id: 'opera', zh: '粵劇・戲棚', en: 'Cantonese Opera', kind: 'living', region: 'Hong Kong, Guangdong and Macao', era: 'living',
+      blurb: 'White face, red eyes, gongs and a theatre made of bamboo. Some of the audience can’t be seen.',
+      steward: { en: 'The Chinese Artists Association of Hong Kong', zh: '香港八和會館' },
+      sources: {
+        icho: { t: 'Cantonese Opera, Representative List', by: 'Intangible Cultural Heritage Office, HKSAR Government', kind: 'Official register', url: 'https://www.icho.hk/en/web/icho/representative_list_cantoneseopera.html' },
+        inv: { t: 'Intangible Cultural Heritage Inventory of Hong Kong (2024)', by: 'HKSAR Government', kind: 'Official register', url: 'https://www.icho.hk/documents/Intangible-Cultural-Heritage-Inventory/2024/ich_inventory_2024_en.pdf' },
+        hkc: { t: '粵劇「省港班」與八和會館', by: 'Hong Kong Chronicles Institute', kind: 'Academic', url: 'https://hkchronicles.org.hk/%E5%BF%97%E8%B6%A3%E5%8F%A4%E4%BB%8A/%E5%B0%88%E9%A1%8C%E2%BD%82%E7%AB%A0/%E7%B2%B5%E5%8A%87%E7%9C%81%E6%B8%AF%E7%8F%AD%E8%88%87%E5%85%AB%E5%92%8C%E6%9C%83%E9%A4%A8' },
+        mem: { t: 'Cantonese opera: Post-War Development', by: 'Hong Kong Memory', kind: 'Archive', url: 'https://www.hkmemory.hk/en/collections-ichhk-opera-post_war.html' },
+        wikip: { t: '粵劇', by: 'Wikipedia (Chinese)', kind: 'Reference', url: 'https://zh.wikipedia.org/zh-hk/%E7%B2%B5%E5%8A%87' },
+        baike: { t: 'Cantonese Opera', by: 'Baiduwiki', kind: 'Reference', url: 'https://baike.baidu.com/en/item/Cantonese%20Opera/932919' },
+        yeung: { t: 'Red Boat Troupes and Cantonese Opera (2010)', by: 'Loretta Siuling Yeung, University of Georgia', kind: 'Academic', url: 'https://openscholar.uga.edu/nanna/record/7881/files/yeung_loretta_s_201005_ma.pdf' },
+        gloss: { t: 'Glossary in 粵劇合士上, for teachers', by: 'Teaching glossary', kind: 'Curriculum text', url: 'https://www.scribd.com/document/802820899/glossary-eng-all-final-2' },
+        wusong: { t: 'The Southern School of Cantonese Opera: Wu Song', by: 'LCSD, HKSAR Government', kind: 'Official programme', url: 'https://www.lcsd.gov.hk/CE/CulturalService/Programme/en/chinese_opera/programs_222.html' },
+        friday: { t: 'Virus silences Cantonese opera, but just for a while', by: 'Fridayeveryday', kind: 'Press', url: 'https://fridayeveryday.com/virus-silences-cantonese-opera-just-for-a-while/' },
+        scmp: { t: 'Cantonese Opera: history, performance, theatre and costume design', by: 'South China Morning Post', kind: 'Press', url: 'https://multimedia.scmp.com/infographics/culture/article/3036661/cantonese-opera/index.html' },
+        colg: { t: 'Makeup in Cantonese Opera', by: 'Colgate University', kind: 'Academic', url: 'https://cducomb.colgate.domains/globaltheater/asia/makeup-in-cantonese-opera/' },
+        jens: { t: 'Chinese Opera Backstage Photography', by: 'Jensen Chua', kind: 'Field account', url: 'https://jensenchuaphotography.com/chinese-opera-backstage-photography/' },
+        ritual: { t: 'Ritual opera', by: 'Wikipedia', kind: 'Reference', url: 'https://en.wikipedia.org/wiki/Ritual_opera' },
+        tatler: { t: 'HKPhil revives the most famous Cantonese opera this Christmas', by: 'Tatler Asia', kind: 'Press', url: 'https://www.tatlerasia.com/lifestyle/arts/hkphil-raining-petals-cantonese-opera-2022' },
+        shs: { t: '帝女花, first performances', by: 'SecondHandSongs', kind: 'Listing', url: 'https://secondhandsongs.com/performance/2053654' },
+        tong: { t: 'Tang Ti-sheng', by: 'Wikipedia', kind: 'Reference', url: 'https://en.wikipedia.org/wiki/Tang_Ti-sheng' }
+      },
+      facts: {
+        cantonese: { s: 'agreed', en: 'It is sung and spoken in Cantonese.', src: ['icho', 'inv'] },
+        skills: { s: 'single', en: 'Stories are told through four skills: singing, acting, speaking and martial arts.', src: ['icho'], nums: ['4'] },
+        gods: { s: 'agreed', en: 'It entertains people, and it is also staged to thank the gods at festivals.', src: ['icho', 'inv'] },
+        seats: { s: 'single', en: 'At operas staged for the gods, the seats at the front can be said to be kept for them.', src: ['ritual'] },
+        unesco: { s: 'agreed', en: 'UNESCO listed it in 2009, after Guangdong, Hong Kong and Macao applied together.', src: ['icho', 'inv'], nums: ['2009'] },
+        day: { s: 'conflict', en: 'Which day was that? Some sources print 30 September 2009 and others 2 October.', src: ['wikip', 'baike'], nums: ['30', '9', '2009', '2', '10'] },
+        national: { s: 'agreed', en: 'It was on China’s first national heritage list in 2006.', src: ['icho', 'wikip'], nums: ['2006', '1'] },
+        wahkwong: { s: 'agreed', en: 'Its patron is Wah Kwong, the god of fire. His festival is on the 28th day of the ninth lunar month.', src: ['inv', 'hkc'], nums: ['28', '9'] },
+        boats: { s: 'agreed', en: 'Troupes once lived on boats with red bows and travelled the rivers from show to show.', src: ['hkc', 'yeung'] },
+        boatsend: { s: 'conflict', en: 'When did the red boats disappear? One history says after 1854. Another says many were still sailing until 1938.', src: ['hkc', 'yeung'], nums: ['1854', '1938'] },
+        rebel: { s: 'agreed', en: 'In 1854 the performer Li Wenmao and others joined a rebellion. The Qing burned the performers’ guild hall and banned the opera.', src: ['hkc', 'wikip'], nums: ['1854'] },
+        banlong: { s: 'conflict', en: 'How long was the ban? One source says 15 years. Another says only that it was more than ten.', src: ['wikip', 'hkc'], nums: ['15', '10'] },
+        halls: { s: 'single', en: 'The guild house built in Guangzhou after the ban had eight halls, with different kinds of role living in different halls.', src: ['hkc'], nums: ['8'] },
+        pakwo: { s: 'agreed', en: 'The Hong Kong performers’ guild was set up in 1953.', src: ['hkc', 'mem'], nums: ['1953'] },
+        tiger: { s: 'agreed', en: 'On a new stage, a troupe may first make an offering to the White Tiger. The public rarely sees it.', src: ['gloss', 'yeung', 'wusong'] },
+        shed: { s: 'agreed', en: 'Temporary theatres of bamboo are still put up for festival operas.', src: ['friday', 'gloss'] },
+        face: { s: 'agreed', en: 'The most common stage face is white, with red around the eyes.', src: ['scmp', 'colg'] },
+        black: { s: 'conflict', en: 'What does black mean on a painted face? One guide says loyalty and another says valour.', src: ['colg', 'jens'] },
+        princess: { s: 'agreed', en: 'The Flower Princess, by Tong Tik-sang, was first staged in June 1957.', src: ['shs', 'tatler'], nums: ['1957', '6'] },
+        tong: { s: 'single', en: 'Tong Tik-sang died on 15 September 1959. How long his words are protected depends on the country.', src: ['tong'], nums: ['15', '9', '1959'] }
+      },
+      deny: [
+        { re: '香夭|帝女花之|Fragrant (Death|Sacrifice)', fact: 'tong', msg: 'Those are Tong Tik-sang’s words from 1957. They may still have an owner where you’ll show this.', fix: 'Get permission, or write a song of your own.' },
+        { re: '京劇|(Peking|Beijing) opera', fact: 'cantonese', msg: 'This is Cantonese opera. It has its own language, music and guild.', fix: 'Say Cantonese opera, 粵劇.' },
+        { re: '任劍輝|白雪仙|龍劍笙|Yam Kim-fai|Pak Suet-sin|Loong Kim', fact: 'princess', msg: 'That is a real performer.', fix: 'Invent a performer, or ask the person or their family first.' }
+      ]
     }
   };
   // Things that did not exist in a story set before 1900
@@ -208,7 +302,7 @@
     pt: { zh: '葡萄牙及歐盟', en: 'Portugal and the EU', lang: 'pt' }, my: { zh: '馬來西亞及印尼', en: 'Malaysia and Indonesia', lang: 'en' }
   };
   // culture_translate: term, English, why, then what a faithful line must contain
-  RI.glossary = { monkey: [['大聖', 'Great Sage', 'The title he gave himself. In Hong Kong people who honour him use it, so keep it for devotion and use “Monkey King” for adventure.'], ['筋斗雲', 'Somersault cloud', 'A leap, not a vehicle. Avoid “flying carpet” or “hoverboard”.'], ['金箍棒', 'Gold-banded staff', 'A pillar that became a weapon. “Magic wand” makes it a toy.'], ['緊箍咒', 'Band-tightening spell', 'A real Cantonese idiom for any rule that hurts. A footnote carries the second meaning.'], ['五行山', 'Five Elements Mountain', 'The Buddha’s five fingers. Keep “five”, or the joke of the pillars is lost.']], taihang: [['點睛', 'Dotting the eyes', 'The last brushstroke that wakes a dragon or lion. In English, “bring to life” loses the act, so keep the literal phrase and show it.'], ['合境平安', 'Peace on every house', 'A blessing for everyone inside the district’s boundary. “Peace on earth” would be too wide and too Christian.'], ['龍歸滄海', 'The dragon goes home to the sea', 'The set phrase for the farewell. “Home” carries the 歸.'], ['炮竹', 'Firecrackers, panchões', 'Portuguese uses the Macao word, which readers in Macao will know as their own.'], ['伯', 'Uncle', 'Respect for age, not family. Subtitles keep “Uncle Chung” and never explain it.'], ['珍珠草', 'Pearl grass', 'Translated by its parts. The plain name suits a plant nobody looks at.']], whitesnake: [['端午', 'Dragon Boat Festival', 'Belongs to later versions of this story.'], ['青青', 'Green', 'A name and a colour. Portuguese and English lose the repetition.']], sushi: [['閒人', 'Idle men', 'Both free and unemployed. The joke is about demotion.']], fox: [['不蠱', 'Safe from poison and spells', 'One word covers both.']] };
-  RI.terms = { '點睛': { en: 'eye', pt: 'olho' }, '合境平安': { en: 'peace', pt: 'paz' }, '滄海': { en: 'sea', pt: 'mar' }, '炮竹': { en: 'firecracker', pt: 'panch' }, '珍珠草': { en: 'pearl grass', pt: 'erva-pérola' }, '許宣': { en: 'Xu Xuan', pt: 'Xu Xuan' }, '九尾': { en: 'nine', pt: 'nove' } };
+  RI.glossary = { redchamber: [['脂硯', 'Red Inkstone', 'The red is rouge 脂, the colour women wore. “Red” alone loses the make-up, so say it once in a note.'], ['紅樓', 'Red chamber', 'The rooms where a rich family’s daughters lived. It’s about the people inside. The walls don’t have to be red.'], ['絳珠', 'Crimson pearl', 'A plant with red fruit like drops. Keep both words, because the drops turn into tears.'], ['還淚', 'To repay with tears', 'A debt, paid in crying. “To cry for him” loses the debt.'], ['石頭', 'The stone', 'Another word for a dull person. English readers need to be told once.']], opera: [['戲棚', 'Bamboo opera house', 'A whole theatre built for a few days, then taken down. “Shed” or “tent” makes it sound small.'], ['神功戲', 'Opera for the gods', 'A gift to them that people may also watch. “Religious show” turns it round.'], ['八和', 'Pak Wo', 'The performers’ guild. It means “eight in harmony”, so keep the name and explain it once.'], ['紅船', 'Red boats', 'Only the bow was red. Don’t paint the whole boat.'], ['做大戲', 'To put on the big show', 'The everyday Cantonese name for opera. “Opera” alone sounds grander than people mean.']], monkey: [['大聖', 'Great Sage', 'The title he gave himself. In Hong Kong people who honour him use it, so keep it for devotion and use “Monkey King” for adventure.'], ['筋斗雲', 'Somersault cloud', 'A leap, not a vehicle. Avoid “flying carpet” or “hoverboard”.'], ['金箍棒', 'Gold-banded staff', 'A pillar that became a weapon. “Magic wand” makes it a toy.'], ['緊箍咒', 'Band-tightening spell', 'A real Cantonese idiom for any rule that hurts. A footnote carries the second meaning.'], ['五行山', 'Five Elements Mountain', 'The Buddha’s five fingers. Keep “five”, or the joke of the pillars is lost.']], taihang: [['點睛', 'Dotting the eyes', 'The last brushstroke that wakes a dragon or lion. In English, “bring to life” loses the act, so keep the literal phrase and show it.'], ['合境平安', 'Peace on every house', 'A blessing for everyone inside the district’s boundary. “Peace on earth” would be too wide and too Christian.'], ['龍歸滄海', 'The dragon goes home to the sea', 'The set phrase for the farewell. “Home” carries the 歸.'], ['炮竹', 'Firecrackers, panchões', 'Portuguese uses the Macao word, which readers in Macao will know as their own.'], ['伯', 'Uncle', 'Respect for age, not family. Subtitles keep “Uncle Chung” and never explain it.'], ['珍珠草', 'Pearl grass', 'Translated by its parts. The plain name suits a plant nobody looks at.']], whitesnake: [['端午', 'Dragon Boat Festival', 'Belongs to later versions of this story.'], ['青青', 'Green', 'A name and a colour. Portuguese and English lose the repetition.']], sushi: [['閒人', 'Idle men', 'Both free and unemployed. The joke is about demotion.']], fox: [['不蠱', 'Safe from poison and spells', 'One word covers both.']] };
+  RI.terms = { '點睛': { en: 'eye', pt: 'olho' }, '合境平安': { en: 'peace', pt: 'paz' }, '滄海': { en: 'sea', pt: 'mar' }, '炮竹': { en: 'firecracker', pt: 'panch' }, '珍珠草': { en: 'pearl grass', pt: 'erva-pérola' }, '許宣': { en: 'Xu Xuan', pt: 'Xu Xuan' }, '九尾': { en: 'nine', pt: 'nove' }, '脂硯齋': { en: 'Red Inkstone', pt: 'Red Inkstone' }, '戲棚': { en: 'theatre', pt: 'teatro' } };
   RI.audiences = { family: { zh: '親子', en: 'Families' }, teen: { zh: '青少年', en: 'Teens' }, adult: { zh: '成人', en: 'Adults' } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

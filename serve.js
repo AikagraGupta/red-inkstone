@@ -32,9 +32,9 @@ const MODELS = {
 const pick = () => { const w = (E.MODEL_PROVIDER || '').toLowerCase(); if (w === 'claude' && CLAUDE) return MODELS.claude; if (w === 'gemini' && GEMINI) return MODELS.gemini; return GEMINI ? MODELS.gemini : CLAUDE ? MODELS.claude : null; };
 const used = new Map(), tooMany = ip => { const t = Date.now(), a = (used.get(ip) || []).filter(x => t - x < 3600e3); if (a.length >= LIMIT) return true; a.push(t); used.set(ip, a); if (used.size > 5000) used.clear(); return false; };
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
-const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml' };
+const TYPE = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 // Only the web app's own files are served. Everything else in this folder, .env included, does not exist as far as a browser knows.
-const PUBLIC = /^(index\.html|app\.js|agent\.js|sound\.js|standalone\.js|core\/[a-z]+\.js|art\/[\w-]+\.(webp|svg))$/;
+const PUBLIC = /^(index\.html|app\.js|play\.js|play\.css|agent\.js|sound\.js|standalone\.js|core\/[a-z]+\.js|voices\/[a-z0-9]+\.mp3|art\/[\w-]+\.(webp|svg))$/;
 export const server = http.createServer(async (q, r) => {
   const send = (c, o) => { if (r.destroyed) return; r.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); }, m = pick();
   if (!URL.canParse(q.url, 'http://x')) return send(400,{code:'url'});

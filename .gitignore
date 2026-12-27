@@ -5,3 +5,5 @@
 *.pem
 *.key
 node_modules/
+voices/*.mp3
+!voices/all.mp3

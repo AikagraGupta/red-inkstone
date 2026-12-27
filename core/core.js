@@ -116,10 +116,11 @@
     if (kill.length && k.id === 'taihang') push(p.audience === 'family' ? 'change' : 'advice', 'An animal is killed on screen', p.audience === 'family' ? 'Showing an animal being hurt can affect a family rating.' : 'Some people won’t like it.', 'Don’t show it. Go straight from the raised pole to the next morning, as the pictures here do.', kill.slice(0, 3));
     const pl = hit('plague|epidemic|cough|sick|瘟疫|咳');
     if (pl.length && mk !== 'hk') push('advice', 'An illness spreads in a Chinese village', 'Since 2020, some people abroad may see this as an insult.', 'Show the villagers helping each other. Never suggest they caused it.', pl.slice(0, 3));
-    const rel = hit('temple|prayer|dream|Bodhisattva|incense|Lin Fa Kung|菩薩|點睛|香');
-    if (rel.length && (mk === 'my' || mk === 'us')) push(mk === 'my' ? 'change' : 'advice', 'People are shown praying', mk === 'my' ? 'Broadcasters there usually look closely at scenes of non-Muslim worship. Ask someone local.' : 'Viewers may think it’s made up.', 'Make it clear this is a real village custom. Add the caption “A Hakka village rite, Hong Kong”.', rel.slice(0, 4));
+    const rel = hit('temple|prayer|dream|Bodhisattva|incense|Lin Fa Kung|菩薩|點睛|香|for the gods|神明');
+    if (rel.length && (mk === 'my' || mk === 'us')) push(mk === 'my' ? 'change' : 'advice', 'People are shown praying', mk === 'my' ? 'Broadcasters there usually look closely at scenes of non-Muslim worship. Ask someone local.' : 'Viewers may think it’s made up.', k.id === 'taihang' ? 'Make it clear this is a real village custom. Add the caption “A Hakka village rite, Hong Kong”.' : 'Make it clear this is a real custom, and say where it comes from in a caption.', rel.slice(0, 4));
     if (hit('dragon|火龍').length && mk !== 'hk') push('advice', 'The dragon is on our side', 'In many Western stories, dragons are monsters.', 'Show people building it before you show it lit up, so viewers know it’s friendly.', hit('dragon').slice(0, 2));
     if (hit('firecracker|炮竹').length) push('change', 'There are firecrackers', 'You need government permission to use them in Hong Kong.', 'Apply early, or add them with effects afterwards. The shooting plan shows which scenes have them.', hit('firecracker|炮竹').slice(0, 3));
+    if (k.id === 'opera') push('advice', 'The songs may have an owner', 'Many famous opera songs were written in the 1950s. How long they are protected changes from country to country.', 'Use words and music you have permission for. The stories here don’t quote any.', []);
     if (k.kind === 'living') push('advice', 'This is about real people', 'The people who still do this will see your film.', `Show the script to ${k.steward.en} before you finish it.`, []);
     return o;
   }

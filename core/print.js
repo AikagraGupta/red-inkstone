@@ -115,6 +115,44 @@
       s += sym(P('M20 14C34-10 66-22 94-18C86 6 58 26 32 26Z', '#fffaf0', l, 4.5) + P('M44 22C38 4 48-12 62-15C72-2 66 16 56 22Z', l) + L('M16 18C32-18 66-32 104-24', l, 6) + L('M40-34C54-46 70-50 82-46M58 74l40 4M54 84l38 12M50 94l30 18', l, 3));
       s += P('M-16 104C-8 98 8 98 16 104C12 118 6 122 0 122S-12 118-16 104Z', l) + L('M0 122V132M-20 134C-12 142-4 140 0 132C4 140 12 142 20 134', l, 3.4) + P('M0-58C12-44 14-28 0-10C-14-28-12-44 0-58ZM-20-40C-10-34-8-24-10-14C-20-20-24-30-20-40ZM20-40C10-34 8-24 10-14C20-20 24-30 20-40Z', c, l, 3); return s;
     },
+    // The stone that was left over, with a red brush laid across it and blossom coming down
+    stone(i) {
+      const { a, b, c, l } = i, r = rnd(12); let s = '';
+      if (!i.bare) { s += C(0, -70, 306, b, l, 6) + C(0, -70, 290, 'none', l, 2.6); let ln = ''; for (let q = -9; q < 10; q++) { const x = q * 30, h = Math.sqrt(Math.max(0, 286 * 286 - x * x)); ln += `M${x} ${f(-70 - h)}V${f(-70 + h)}`; } s += L(ln, l, 1.6, 'opacity=".5"'); }
+      // a scholar's rock, worn into holes
+      s += P('M-150 330C-190 270-150 214-178 160C-214 96-150 60-168 4C-186-60-120-84-126-140C-132-214-70-226-52-280C-36-330 34-344 62-300C84-264 66-238 104-212C158-176 128-120 150-78C184-20 132 18 158 74C190 140 140 176 166 236C182 276 170 312 152 330Z', a, l, 7);
+      s += P('M-70-150C-96-196-34-236-8-196C18-160-38-100-70-150ZM30-90C4-130 66-176 96-132C118-92 58-50 30-90ZM-112 50C-134 6-74-34-46 6C-24 44-86 94-112 50ZM8 84C-22 40 48-10 82 38C108 82 40 134 8 84ZM-84 210C-108 168-46 130-18 168C4 206-58 252-84 210ZM56 214C36 180 88 150 112 184C130 216 78 250 56 214Z', i.bare ? '#241030' : b, l, 6);
+      s += L('M-134-60C-110-52-100-20-120 10M-24-250C-2-262 28-258 40-232M116-40C100-22 106 6 124 20M-140 130C-118 132-104 118-104 100M-30 100C-26 124-36 142-56 150M128 120C108 128 100 144 106 160M-10 270C10 256 38 260 50 278M-130 268C-114 252-92 254-80 270M0-60C-14-44-14-26-2-14M118 280C102 270 88 276 82 290', l, 4);
+      if (!i.bare) {
+        // the brush, loaded with red, and the slab it was dipped in
+        s += P('M-226 330H226L250 392H-250Z', l) + P('M-206 340H206L224 382H-224Z', '#fffaf0', l, 4) + P('M-150 350H40C64 350 64 374 40 374H-150C-170 374-170 350-150 350Z', '#c01d0c', l, 4) + L('M-130 358H-20', '#ff9a86', 4);
+        s += G('translate(24 60) rotate(38)', R(-13, -330, 26, 430, '#ffd92e', l, 5) + L('M-13-300H13M-13-286H13M-13 70H13M-13 84H13M-4-270V60', l, 3) + P('M-19 100H19L24 150C20 200 8 224 0 250C-8 224-20 200-24 150Z', '#fffaf0', l, 5) + P('M-22 164C-18 204-8 226 0 250C8 226 18 204 22 164C8 176-8 176-22 164Z', c, l, 4) + C(0, -340, 12, c, l, 4));
+        for (const [x, y, q] of [[-204, -232, 62], [196, -262, 50], [-222, 96, 46], [222, 40, 58], [176, 262, 40]]) s += flower(x, y, q, c, l, 5, 4);
+        for (let n = 0; n < 15; n++) { const x = -270 + r() * 540, y = -350 + r() * 640; if (Math.abs(x) < 176 && y > -290) continue; s += G(`translate(${f(x)} ${f(y)}) rotate(${f(r() * 360)}) scale(${f(.6 + r() * .5)})`, P('M0 0C6-20 34-24 44-4C36 14 12 18 0 0Z', c, l, 4) + L('M8-2C18-6 28-6 36-3', l, 2.4)); }
+      }
+      return s;
+    },
+    // A Cantonese opera general: white face, red round the eyes, pheasant feathers
+    opera(i) {
+      const { a, b, c, l } = i; let s = '';
+      if (!i.bare) { let ray = ''; for (let q = 0; q < 28; q++) { const t = q * PI / 14; ray += `M0 20L${f(cos(t - .056) * 640)} ${f(20 + sin(t - .056) * 640)}L${f(cos(t + .056) * 640)} ${f(20 + sin(t + .056) * 640)}Z`; } s += P(ray, b); }
+      // feathers
+      const fe = P('M84-176C120-330 214-420 292-378C250-372 184-300 122-150Z', c, l, 6) + L('M96-168C140-300 214-388 282-378M124-226l26 6M140-262l28 4M160-296l28 0M184-328l26-6M212-354l22-12M118-240l2-26M136-276l0-26M158-308l-2-24M184-336l-4-22', l, 3.4);
+      s += sym(fe);
+      // flags behind the shoulders
+      s += sym(G('rotate(14 150 120)', R(208, -110, 9, 350, '#ffd92e', l, 4) + P('M217-100L330-52L217 6Z', a, l, 6) + L('M228-78L300-50L228-14', l, 3)) );
+      // collar and breastplate
+      s += P('M-250 400C-240 268-150 206-76 186H76C150 206 240 268 250 400Z', c, l, 7); let sc = ''; for (let y = 0; y < 5; y++) for (let x = -6; x < 7; x++) { const X = x * 38 + (y % 2) * 19, Y = 254 + y * 30; if (Math.abs(X) < 116 + y * 24) sc += `M${X - 19} ${Y}Q${X} ${Y + 34} ${X + 19} ${Y}`; } s += L(sc, l, 3) + P('M-104 190C-64 250 64 250 104 190L76 168H-76Z', a, l, 6) + L('M-84 202C-48 240 48 240 84 202', l, 3) + C(0, 296, 44, '#ffd92e', l, 6) + C(0, 296, 28, a, l, 4);
+      // face
+      s += P('M-112-96C-120 10-92 120-44 164C-18 186 18 186 44 164C92 120 120 10 112-96Z', '#fffaf0', l, 7);
+      s += sym(P('M14-50C30-96 92-104 108-62C112 0 92 52 58 66C30 62 14 14 14-50Z', '#f0369a', 'none') + P('M24-46C40-72 82-76 100-56C92-26 48-18 24-46Z', '#fffaf0', l, 5) + C(62, -48, 13, l) + C(66, -53, 4, '#fff') + L('M16-46C36-80 88-84 116-66', l, 8) + P('M14-84C40-122 88-128 118-112C88-108 48-96 22-76Z', l));
+      s += L('M-8 28C-12 44-4 50 0 50C4 50 12 44 8 28', l, 4) + P('M-36 100C-20 86-8 88 0 94C8 88 20 86 36 100C22 126-22 126-36 100Z', '#c01d0c', l, 4.5) + L('M-34 101C-12 106 12 106 34 101', l, 3) + P('M0-116C8-96 8-78 0-62C-8-78-8-96 0-116Z', '#c01d0c', l, 3);
+      // helmet
+      s += P('M-136-92C-150-196-88-262 0-268C88-262 150-196 136-92C92-138-92-138-136-92Z', a, l, 7) + P('M-136-92C-92-138 92-138 136-92L130-62C88-106-88-106-130-62Z', '#ffd92e', l, 6) + beads('M-116-84C-74-116 74-116 116-84', '#fffaf0', l, 7);
+      s += ruyi(0, -178, .62, '#ffd92e', l, 6) + C(0, -196, 20, c, l, 5) + P('M-14-268L0-338L14-268Z', '#ffd92e', l, 5) + C(0, -346, 13, a, l, 5);
+      s += sym([[52, -262, 18], [92, -236, 17], [122, -200, 16], [140, -158, 15]].map(([x, y, q]) => C(x, y, q, '#fffaf0', l, 5) + C(x, y, q * .42, a, l, 3)).join('') + C(140, -78, 22, c, l, 5) + L('M134-56C130 0 134 60 124 118M146-56C146 4 150 62 142 122', a, 7) + L('M140-56C138 2 142 60 133 120', l, 2.4) + C(133, 128, 9, '#ffd92e', l, 4));
+      return s;
+    },
     // Your own subject: a gate with an empty board
     gate(i) {
       const { a, b, c, k, l } = i; let s = ''; const n = 36; let ray = ''; for (let q = 0; q < n; q++) { const t = q * PI * 2 / n; ray += `M0-60L${f(cos(t - .044) * 620)} ${f(-60 + sin(t - .044) * 620)}L${f(cos(t + .044) * 620)} ${f(-60 + sin(t + .044) * 620)}Z`; } s += P(ray, b) + C(0, -60, 176, c, l, 6) + C(0, -60, 162, 'none', l, 2.6);
@@ -194,6 +232,8 @@
     sushi: { bg: '#f1ead6', a: '#f1ead6', b: '#f1ead6', c: '#f1ead6', l: '#1b2f8f', t1: '#1b2f8f' },
     monkey: { bg: '#f7a8c9', a: '#e8641b', b: '#ffe14a', c: '#1a9c78', l: '#3a1026', t1: '#1b35b5', ti: '#ffe14a', te: '#ffffff', t2: '#e8230f', ts: '#fff6e0', sh: '#3a1026' },
     fox: { bg: '#8d62d9', a: '#ff7420', b: '#ffd9e6', c: '#0f7a57', l: '#26103f', t1: '#0d5a50', ti: '#ffc9dc', te: '#ffe04a', t2: '#ff7420', ts: '#26103f', sh: '#26103f' },
+    redchamber: { bg: '#8e1230', a: '#8fc9bd', b: '#ffd0e2', c: '#e8230f', l: '#2b0716', t1: '#ffd0e2', ti: '#c01d0c', te: '#2b0716', t2: '#c01d0c', ts: '#fff6e0', sh: '#fffaf0', sealc: '#ffd0e2' },
+    opera: { bg: '#ffcf1f', a: '#e8230f', b: '#ffe36b', c: '#12867a', l: '#2a0d1c', t1: '#1b35b5', ti: '#ffcf1f', te: '#fff6e0', t2: '#e8230f', ts: '#fff6e0', sh: '#2a0d1c', sealc: '#fff6e0' },
     own: { bg: '#8fc7f2', a: '#16825a', b: '#ffffff', c: '#ff8a1f', l: '#4a1018', t1: '#12b25b', t2: '#fff6e0', t3: '#f2501a', ti: '#4a1018', tout: '#ffcf4a', te: '#fff3c4', ts: '#fff6e0' },
     ep1: { bg: '#0f5d63', r: '#ff5b2b', a: '#b6d40f', b: '#f7c6d6', c: '#ff5b2b', l: '#0b2230', t1: '#7a5cf0', ti: '#f3f0ff', te: '#0b2230', t2: '#0f3f4a', ts: '#b6d40f', sealc: '#f7c6d6' },
     ep2: { bg: '#f0369a', r: '#e8230f', a: '#9ad8c8', b: '#ffe92e', c: '#1b8a4a', l: '#4a1034', t1: '#1b9a3c', ti: '#fff6b8', te: '#ffe92e', t2: '#1a2a80', ts: '#ffd3ea', sh: '#4a1034' },
@@ -205,6 +245,8 @@
     sushi: { bg: '#f3dd6b', a: '#f3dd6b', b: '#f3dd6b', c: '#f3dd6b', l: '#7a1430', t1: '#7a1430' },
     monkey: { bg: '#17a08c', a: '#f2a01c', b: '#fff0d2', c: '#e8432c', l: '#10233c', t1: '#7a1430', ti: '#ffe14a', te: '#fff6e0', t2: '#10233c', ts: '#fff6e0', sh: '#10233c' },
     fox: { bg: '#f3dd6b', a: '#e1321f', b: '#17a08c', c: '#7a1430', l: '#2a0d1c', t1: '#7a1430', ti: '#f3dd6b', te: '#7a1430', t2: '#17a08c', ts: '#fff6e0', sh: '#2a0d1c' },
+    redchamber: { bg: '#0f5d63', a: '#8fc7f2', b: '#fff6e0', c: '#f25aa8', l: '#0b2230', t1: '#fff6e0', ti: '#0f5d63', te: '#c01d0c', t2: '#f25aa8', ts: '#0b2230', sh: '#f7c6d6', sealc: '#fff6e0' },
+    opera: { bg: '#f25aa8', a: '#1b35b5', b: '#f7a8c9', c: '#e8230f', l: '#1a0d3a', t1: '#ffe14a', ti: '#1b35b5', te: '#1a0d3a', t2: '#1b35b5', ts: '#ffe14a', sh: '#fffaf0', sealc: '#fff6e0' },
     own: { bg: '#f7c6d6', a: '#1a2a80', b: '#fff6e0', c: '#f3dd6b', l: '#16123a', t1: '#e1321f', t2: '#8fc7f2', t3: '#16825a', ti: '#1a2a80', tout: '#f7c6d6', te: '#fff6e0', ts: '#fff6e0' }
   };
   const TICKETS = {
@@ -213,6 +255,8 @@
     sushi: { zh: '夜遊', en: 'A NIGHT WALK', seal: '黃州', art: 'night', layout: 'mono', strip: '故事券' },
     monkey: { zh: '齊天大聖', en: 'THE MONKEY KING', seal: '花果', art: 'monkey', layout: 'band', strip: '故事券' },
     fox: { zh: '九尾狐', en: 'NINE TAILS', seal: '青丘', art: 'fox', layout: 'deco', strip: '故事券' },
+    redchamber: { zh: '紅樓夢', en: 'THE RED CHAMBER', seal: '石頭', art: 'stone', layout: 'frame', strip: '故事券' },
+    opera: { zh: '粵劇', en: 'CANTONESE OPERA', seal: '戲棚', art: 'opera', layout: 'band', font: 'lubri', strip: '故事券' },
     own: { zh: '自選', en: 'YOUR OWN STORY', seal: '', art: 'gate', layout: 'plaque', strip: '空白券' },
     ep1: { zh: '蛇', en: 'THE SNAKE', seal: '大坑', art: 'python', layout: 'band', strip: '第一集' },
     ep2: { zh: '夢', en: 'THE DREAM', seal: '大坑', art: 'lotus', layout: 'frame', strip: '第二集' },

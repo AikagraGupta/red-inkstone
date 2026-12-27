@@ -43,6 +43,7 @@ await ok('every frame and ticket is clean SVG', () => { const c = Object.fromEnt
 await ok('MCP guofeng_draw', async () => assert((await call('guofeng_draw', { project, shot: '3.2A', aspect: '9:16' })).t.startsWith('<svg')));
 await ok('MCP market_review', async () => assert(JSON.parse((await call('market_review', { project, market: 'pt' })).t).review.some(x => x.type === 'duty')));
 await ok('MCP script_export', async () => { assert((await call('script_export', { project, format: 'fdx', lang: 'zh' })).t.includes('<FinalDraft')); assert.match((await call('script_export', { project, format: 'srt', lang: 'pt', episode: 1 })).t, /^1\n00:00:0/); });
+await ok('MCP script_export gives the story label', async () => assert((await call('script_export', { project, format: 'label_svg' })).t.includes('<svg')));
 await ok('MCP explains a bad request', async () => assert((await call('guofeng_draw', { project, shot: '9.9Z' })).err)); await c.close();
 const srv = spawn(process.execPath, ['server.js', '--a2a', '8799'], { stdio: ['ignore', 'ignore', 'pipe'] }); await new Promise(r => srv.stderr.once('data', r));
 try { await ok('A2A agent card and message/send', async () => { const card = await (await fetch('http://127.0.0.1:8799/.well-known/agent-card.json')).json(); assert.equal(card.skills.length, 8); const r = await (await fetch('http://127.0.0.1:8799/', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'message/send', params: { message: { role: 'user', messageId: 'a', kind: 'message', parts: [{ kind: 'data', data: { skill: 'culture_lookup', input: { query: 'fox' } } }] } } }) })).json(); assert.equal(r.result.parts[0].data.id, 'fox'); }); } finally { srv.kill(); }
@@ -53,11 +54,21 @@ try { await ok('A2A agent card and message/send', async () => { const card = awa
     await ok('standalone server writes through Gemini', async () => { assert.equal((await (await ask()).json()).text, '{"ok":1}'); assert.equal(got.key, 'test-only'); assert.equal(got.body.generationConfig.responseMimeType,'application/json'); assert.equal(got.body.contents[0].parts[0].text,'hello'); });
     await ok('standalone server keeps the key and its own files private', async () => { for (const f of ['.env', 'serve.js', 'package.json', 'core/../.env']) assert.equal((await fetch(`${U}/${f}`)).status, 404); assert(!(await (await fetch(U + '/api/health')).text()).includes('test-only')); assert.equal((await ask({ origin: 'https://elsewhere.example' })).status, 403); });
   } finally { s.kill(); g.close(); } }
-await ok('every finished example passes every check', async () => { await import('./core/examples.js'); for (const p of RI.examples) { assert.deepEqual([...RI.verify(p), ...RI.consistency(p).issues, ...RI.form(p).issues], [], p.id); assert.deepEqual(RI.translation(p).flags.filter(f => !/fast/.test(f.msg)), [], p.id); } assert.equal(new Set([RI.sample, ...RI.examples].map(p => p.genre)).size, 5); });
+await ok('every finished example passes every check', async () => { await import('./core/examples.js'); await import('./core/more.js'); for (const p of RI.examples) { assert.deepEqual([...RI.verify(p), ...RI.consistency(p).issues, ...RI.form(p).issues], [], p.id); assert.deepEqual(RI.translation(p).flags.filter(f => !/fast/.test(f.msg)), [], p.id); } assert.equal(new Set([RI.sample, ...RI.examples].map(p => p.genre)).size, 5); });
 await import('./core/geminisample.js');
 await ok('summary: a false age, a false number and Simplified Chinese are caught', () => { const p = copy(RI.sample); assert.deepEqual(RI.about(p), []); p.logline = { zh: '千年火龙祭礼。', en: 'An ancient 67,000-year ritual.', pt: 'Um ritual.' }; const m = RI.about(p).map(i => i.msg).join(' '); assert(/began in 1880/.test(m) && /67000/.test(m) && /Simplified/.test(m)); });
 await ok('summary: a story with almost no sources says so', () => { const p = copy(RI.sample); RI.allLines(p).forEach(x => { x.l.p = 'i'; x.l.cite = []; }); assert(RI.about(p).some(i => i.code === 'evidence')); });
 await ok('speech with no speaker is caught', () => { const p = copy(RI.sample); const x = RI.allLines(p).find(x => x.l.t === 'd'); x.l.t = 'a'; delete x.l.who; x.l.en = 'Is he still running a fever?'; assert(RI.form(p).issues.some(i => i.line === x.id && /no speaker/.test(i.msg))); });
 await ok('Simplified Chinese becomes Traditional, and Traditional is left alone', () => { assert.equal(RI.hant('她的头发白了，后来皇后说这里很干净。'), '她的頭髮白了，後來皇后說這裏很乾淨。'); const t = '大坑舞火龍，皇后、公里、若干'; assert.equal(RI.hant(t), t); });
 await ok('the saved Gemini story passes every check and rests on sources', () => { const p = RI.geminiSample; assert.deepEqual([...RI.verify(p), ...RI.consistency(p).issues, ...RI.form(p).issues, ...RI.about(p)], []); assert(RI.rights(p).count.a >= 5); });
+await import('./core/quiz.js');
+await ok('every guess has the right answer: real and argued-over ones rest on a fact with that standing, made-up ones on an invented line', () => {
+  const films = [RI.sample, ...RI.examples]; let q = 0;
+  for (const [id, set] of Object.entries(RI.quiz.all)) {
+    const p = films.find(x => x.id === id); assert(p, id); const facts = RI.packOf(p).facts, lines = new Map(RI.allLines(p).map(x => [x.id, x.l])); assert.equal(set.length, 5, id); assert(set.some(x => x[0] === 'i') && set.some(x => x[0] === 'd'), id + ' needs a mix');
+    for (const [a, say, , f, line] of set) { q++; assert(lines.has(line), id + ' ' + line); if (a === 'i') { assert(!f); assert.equal(lines.get(line).p, 'i', id + ': ' + say); } else { assert(facts[f], id + ' ' + f); assert((a === 'd' ? ['conflict'] : ['agreed', 'primary', 'settled']).includes(facts[f].s), id + ': ' + say); } }
+  }
+  assert.equal(q, 35);
+});
+await ok('a story written here gets its own guesses', () => { const p = copy(RI.sample); p.id = 'mine'; const g = RI.quiz(p); assert.equal(g.length, 5); for (const x of g) assert.equal(RI.allLines(p).find(l => l.id === x.line).l.p, x.a); });
 console.log(`${n} checks passed`);
