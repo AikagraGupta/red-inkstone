@@ -15,7 +15,7 @@
   async function sample(input, o = {}) {
     if(info?.locked && !password) password=await unlock();
     for (let n = 0; n < 2; n++) {
-      const deadline = AbortSignal.timeout?.(o.task === 'edits' ? 35000 : 120000);
+      const deadline = AbortSignal.timeout?.(o.task === 'edits' ? 90000 : 120000);
       const signal = deadline && o.signal && AbortSignal.any ? AbortSignal.any([o.signal, deadline]) : o.signal || deadline;
       const r = await fetch('api/sample', { method: 'POST', headers: { 'content-type': 'application/json', 'x-app-password': password }, body: JSON.stringify({ input: typeof input === 'string' ? input : input.map(m => m.content).join('\n\n'), task:o.task, parts:o.parts, webSearch: !!o.webSearch }), signal }).catch(e => {
         if (e?.name === 'TimeoutError') throw { code: 'timeout', message: o.task === 'edits' ? 'The edit took too long. Try again or use Direct a scene.' : 'The writer took too long. Try again.' };

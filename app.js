@@ -107,11 +107,11 @@ const ROLES = { museum: ['Museum', 'I want to show what’s true', 'chung', { ge
 let role = store.get('ri.role'); if (!ROLES[role]) role = '';
 const face = (id, bg) => { const c = RI.sample.characters.find(x => x.id === id); return `<span style="background:${bg}">${RI.stage.portrait(c, { mood: 'joy', box: c.age < 14 ? '-62 -226 124 124' : '-72 -310 144 144' })}</span>`; }, FBG = { museum: '#f3dd6b', studio: '#f25aa8', teacher: '#8fc7f2', look: '#ff7a1c' };
 $('#ps').innerHTML = Object.entries(ROLES).map(([k, r]) => `<button type="button" data-role="${k}">${face(r[2], FBG[k])}<b>${r[0]}</b><small>${r[1]}</small></button>`).join('');
-const avatar = () => { const r = role || 'look'; $('#me span').outerHTML = face(ROLES[r][2], FBG[r]); $('#me').setAttribute('aria-label', `You picked: ${ROLES[r][0]}. Change it`); };
+const avatar = () => { const r = role || 'look'; $('#me span').outerHTML = face(ROLES[r][2], FBG[r]); $('#me').setAttribute('aria-label', role ? `You picked: ${ROLES[r][0]}. Change it` : 'Choose your role'); };
 function whom(on) { $('#whom').hidden = !on; $('#main').inert = $('#hdr').inert = on; document.body.style.overflow = on ? 'hidden' : ''; if (on) $('#ps button').focus(); }
 function pick(k) { const first = !role; role = k; store.set('ri.role', k); avatar(); whom(false); setForm({ ...brief(), ...ROLES[k][3] }); if (!first) toast(`Changed to: ${ROLES[k][0].toLowerCase()}.`); if (view === 'start') rows(); else if (view === 'make') makePage(); $('#me').focus({ preventScroll: true }); }
 $('#ps').onclick = e => { const b = e.target.closest('[data-role]'); if (b) pick(b.dataset.role); }; $('#me').onclick = () => whom(true);
-$('#whom').onkeydown = e => { if (e.key === 'Escape') pick(role || 'look'); if (e.key === 'Tab') { const f = $$('#ps button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } };
+$('#whom').onkeydown = e => { if (e.key === 'Escape') {whom(false);$('#me').focus({preventScroll:true});return;} if (e.key === 'Tab') { const f = $$('#ps button'), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } };
 function rows() { $('#rows').innerHTML = ROWS.mine() + (ROLES[role] || ROLES.look)[4].map(k => ROWS[k]()).join(''); }
 function home() {
   $('#shelfnote').textContent='';bill();rows();
