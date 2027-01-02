@@ -167,5 +167,5 @@
     document.fonts?.ready.then(place);
   }
   let rz = 0;
-  RI.play = { start, home, hero: heroView, guess, ticket: ticketView, watched, rail, makeStep, get step() { return mk; }, DECK };
+  RI.play = { start, home, hero: heroView, guess, ticket: ticketView, watched, rail, makeStep, get step() { return mk; }, get fresh() { return fresh; }, DECK };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

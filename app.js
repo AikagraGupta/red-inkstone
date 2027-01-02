@@ -978,7 +978,10 @@ function show(v) {
 function route() { let v = location.hash.slice(1); if (v === 'storyboard') v = 'film'; if (['world', 'memory', 'markets', 'rights'].includes(v)) { openQ = v; v = 'checks'; history.replaceState(null, '', '#checks'); } if (!Object.hasOwn(VIEWS, v)) v = 'start'; if (v === 'run' && !job) v = 'make'; if (view === 'run' && v !== 'run' && job?.state === 'ready') job = null; if (!th.hidden) leave(); if ($('#direct').open) $('#direct').close(); if (v !== 'script') { sceneId = ''; revising?.abort(); $('#compare').close(); } rushStop(); trailStop(); pvStop(); show(v); VIEWS[v](); scrollTo(0, 0); pill(); if (autoplay) { autoplay = false; if (v === 'hero') theatre(0, false, true); else if (v === 'film') theatre(0); } }
 addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 40), { passive: true });
 function all() { nowScene = ''; langs(); if (VIEWS[view]) VIEWS[view](); }
-addEventListener('hashchange', route);
+// Going forward through the game, a short moment covers the change of screen. Going back, or moving between the tools, is straight away
+const MOMENT = { hero: ['start'], guess: ['hero', 'film'], ticket: ['guess'], make: ['start', 'ticket'], checks: ['start'] };
+addEventListener('hashchange', () => { const v = location.hash.slice(1), ok = RI.veil && !autoplay && (MOMENT[v] || []).includes(view) && (v !== 'ticket' || RI.play.fresh); if (!ok) return route(); const k = INK0(p.pack); RI.veil.pass(v, route, p, { art: k, name: (SHORT[p.pack] || [, p.title.en])[1], room: v === 'hero' || v === 'guess' || v === 'ticket' ? ROOM[p.pack] || ROOM.web : '#171e4a' }); });
+const INK0 = id => SHORT[id] && id !== 'web' ? id : 'own';
 let rsz = 0, was = shape(); addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (was === shape()) return; was = shape(); nowScene = ''; if (!th.hidden) { if (!hold) load(shot); } else if (VIEWS[view]) VIEWS[view](); }, 200); });
 // What the game screens in play.js need from the studio
 RI.play.start({ $, $$, esc, clone, store, load0, shipped, SHIP, SHORT, ROOM, SCENE, baked, lay, wet, paint, scene0, cast, room, open, save, theatre, srcLinks, calm, tall, toast, saveFile, span, get p() { return p; }, get mine() { return mine; }, get view() { return view; } });

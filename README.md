@@ -36,6 +36,8 @@ Settings, all optional, go in `.env`: `GEMINI_MODEL`, `PORT`, `HOST`, `RUNS_PER_
 
 Scroll down the first page to see how it works: the mistake we’re fixing, the six steps of the pipeline with a real example in each, and the story label. `home.js` builds it from the app’s own facts and labels, so the numbers always match.
 
+Between the steps of the game there’s a short moment: the fire dragon builds itself when you arrive, each legend’s ticket builds itself when you pick it, and a seal stamps your ticket. `veil.js` draws them. They set the pace and don’t stand for work being done, the facts and lines on them are real, and a tap or any key skips them. Each one is shorter the second time, and they’re off for anyone who asks their device for less motion.
+
 **Sixty-Seven Metres** is a second fire dragon story with nothing made up: 9 of its 11 lines rest on facts the sources agree on, and the other 2 say where they don’t. With the fire dragon selected, press **Or see the version with nothing made up** on the first page. It opens on its story label. There’s nobody to dress and nothing to guess.
 
 **Make your own**, the last ticket on the first page, asks four questions, one at a time: which legend, what kind of story, who it’s for and who’s in it. **Watch one being written** shows the real agent running on saved answers: the first drafts are Gemini’s, unedited, and the better ones come from the edited story. The checks run for real, send three drafts back and repair two lines. With a key, **Write it** sends the brief and story context to the model. One run makes several billable requests, and the run page shows each one. A new story then goes down the same path, with guesses made from its own lines.

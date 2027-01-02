@@ -57,7 +57,8 @@ main{padding-top:0}.top{padding-top:96px}
 #compare footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:12px 20px;background:var(--card);border-top:1px solid var(--sep)}
 #compare footer .btn{margin:0}
 </style>
-</head><body>
+<link rel="stylesheet" href="veil.css"><link rel="preload" href="art/dots-head.svg" as="fetch" crossorigin>
+</head><body><div id="veil" aria-hidden="true"></div><script src="veil.js"></script>
 <header id="hdr"><a class="brand" href="#start"><b lang="zh">脂硯</b>Red Inkstone</a><ol id="rail" aria-label="Where you are" hidden></ol><div class="hr"><a class="pro" href="#system">How it works</a><button class="hbtn pro" id="actb" type="button" aria-expanded="false" aria-controls="act"><i aria-hidden="true"></i>Activity</button></div></header>
 <div id="tabs" role="navigation" aria-label="This story" hidden><a id="tabt" href="#film"></a><a href="#script">Change it</a><a href="#checks">Check it</a><a href="#deliver">Download it</a></div>
 <button class="glass" id="job" type="button" hidden><i aria-hidden="true"></i><span id="jobt" role="status"></span></button>
