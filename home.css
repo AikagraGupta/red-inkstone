@@ -1,0 +1,70 @@
+/* Red Inkstone · home.css — what you find when you scroll down the first page. Same look as the pitch: pale paper, italic serif, red pen. */
+#tale{--k:#171e4a;--soft:#4c557f;--paper:#f3f5fd;--line:#cdd5f3;--pen:#cb311c;--gold:#ffd98a;--serif:"Instrument Serif",Georgia,"Songti TC",serif;--hand:"Reenie Beanie","Brush Script MT",cursive;color-scheme:light;position:relative;background:var(--paper);color:var(--k);font:400 1.1875rem/1.5 Manrope,"PingFang HK","Noto Sans HK",Arial,sans-serif;overflow:clip}
+#tale>section{display:block;padding:clamp(72px,10vw,136px) max(24px,6vw)}
+#tale .in{max-width:1280px;margin:0 auto}
+#tale h2{font:italic 400 clamp(2.75rem,6.2vw,5.25rem)/1.04 var(--serif);letter-spacing:-.01em;max-width:17em;text-wrap:balance}
+#tale .lead{font-size:clamp(1.1875rem,1.7vw,1.4375rem);line-height:1.5;max-width:34em;margin-top:20px;color:var(--soft)}
+#tale .hand{font:400 clamp(2.25rem,3.4vw,3rem)/.95 var(--hand);color:var(--pen)}
+#tale :focus-visible{outline-color:var(--pen)}
+#tale .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center;margin-top:clamp(32px,4vw,56px)}
+
+/* the way down, on the first screen */
+#down{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:max(24px,4.4vw);top:calc(100svh - 76px);z-index:3;min-height:44px;display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#fff}
+#down:hover span{text-decoration:underline;text-underline-offset:5px}#down:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#down svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 1. the draft with one wrong word */
+.t-chat{background:#e4e9fa;border:1px solid var(--line);border-radius:24px;padding:clamp(16px,2vw,28px);display:grid;gap:14px}
+.t-chat .you{justify-self:end;background:var(--k);color:#fff;border-radius:18px;padding:12px 20px;max-width:90%}
+.t-chat .ai{background:#fdfdff;border-radius:18px;padding:18px clamp(18px,2vw,28px) 22px}
+.t-chat small{display:block;color:var(--soft);font-size:.9375rem;margin-bottom:4px}
+.t-chat .say{font:400 clamp(1.5rem,2.3vw,2.0625rem)/1.4 var(--serif)}
+.t-chat del{color:var(--pen);text-decoration:line-through 3px var(--pen)}
+.t-chat .hand{display:block;margin-top:10px}
+.t-who{list-style:none;margin:0;padding:0}.t-who li{border-top:1px solid var(--line);padding:16px 0;display:grid;gap:2px}.t-who li:last-child{border-bottom:1px solid var(--line)}
+.t-who b{font-weight:700;font-size:1.25rem}.t-who span{color:var(--soft)}
+
+/* 2. the red pen */
+#tale .t-pen{background:var(--pen);color:#fff8f5}
+.t-pen .two{margin-top:0;grid-template-columns:minmax(0,1.5fr) minmax(0,.6fr)}
+#tale .t-pen .lead{color:#ffe9e3}.t-pen img{width:min(240px,100%);height:auto;justify-self:center;display:block}
+#tale .t-pen :focus-visible{outline-color:#fff}
+
+/* 3. the pipeline */
+.t-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:88px;position:relative}
+.t-steps button{all:unset;box-sizing:border-box;cursor:pointer;background:#fdfdff;border:2px solid var(--line);border-radius:18px;padding:18px 16px 20px;min-height:132px;display:flex;flex-direction:column;gap:6px;transition:background .2s,border-color .2s,color .2s}
+.t-steps button:hover{border-color:var(--k)}.t-steps button:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+.t-steps i{font:italic 400 1.75rem/1 var(--serif);color:var(--pen)}.t-steps b{font-size:1.25rem;line-height:1.2}.t-steps span{font-size:.9375rem;line-height:1.35;color:var(--soft)}
+.t-steps [aria-selected=true]{background:var(--k);border-color:var(--k);color:#fff}.t-steps [aria-selected=true] span{color:#c4cbf2}.t-steps [aria-selected=true] i{color:var(--gold)}
+.t-back{position:absolute;left:25%;width:16.667%;top:-50px;height:48px;overflow:visible;pointer-events:none}.t-back path{fill:none;stroke:var(--pen);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.t-steps .hand{position:absolute;left:43.5%;top:-62px;white-space:nowrap}
+.t-show{margin-top:18px;background:#fdfdff;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,3vw,44px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,64px);align-items:center;min-height:400px}
+.t-show h3{font:italic 400 clamp(2rem,3.2vw,2.75rem)/1.1 var(--serif)}.t-show>div>p{margin-top:12px}.t-show .tool{margin-top:18px;color:var(--soft);font-size:.9375rem}.t-show code{font:500 .9375rem/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--k);background:#e9edfb;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.t-ex{background:var(--paper);border-radius:16px;padding:clamp(18px,2vw,28px)}.t-ex small{color:var(--soft);display:block;margin-bottom:10px;font-size:.9375rem}
+.t-ex .say{font:400 clamp(1.375rem,2vw,1.75rem)/1.4 var(--serif)}.t-ex ul{list-style:none;margin:0;padding:0}.t-ex li{border-top:1px solid var(--line);padding:11px 0}.t-ex li:first-child{border-top:0}.t-ex li span{display:block;color:var(--soft);font-size:.9375rem}
+.t-ex.bad{background:#fbe6e1}.t-ex .pic{border-radius:10px;overflow:hidden;aspect-ratio:16/9}.t-ex .pic svg{display:block;width:100%;height:100%}
+
+/* 4. the label */
+.t-pick{display:inline-flex;flex-wrap:wrap;gap:8px;margin-top:28px}.t-pick button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 20px;border-radius:99px;border:2px solid var(--line);font-weight:700;background:#fdfdff}.t-pick button[aria-pressed=true]{background:var(--k);border-color:var(--k);color:#fff}.t-pick button:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+.t-sum{margin-top:26px}.t-sum p{display:grid;grid-template-columns:clamp(6.2rem,9vw,8.5rem) 1fr;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:1.25rem}.t-sum p:last-child{border-bottom:1px solid var(--line)}.t-sum b{font:italic 400 clamp(2.75rem,4.4vw,4rem)/1.1 var(--serif)}
+.t-lab{justify-self:center;width:min(430px,100%);transform:rotate(-2deg);box-shadow:0 20px 44px rgba(23,30,74,.2)}.t-lab svg{display:block;width:100%;height:auto}
+.t-note{display:block;margin-top:22px}
+
+/* 5. over to you */
+#tale .t-end{background:var(--k);color:#fff;padding-bottom:0;position:relative}#tale .t-end .lead{color:#c4cbf2}.t-end .lead a{color:#fff}#tale .t-end :focus-visible{outline-color:#fff}
+.t-end .two{margin-top:0}.t-end .head{width:min(400px,80%);height:auto;justify-self:center;display:block;position:relative;z-index:1}
+.t-go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}.t-go a{display:inline-flex;align-items:center;min-height:54px;padding:0 26px;border-radius:99px;font-weight:700;text-decoration:none;border:2px solid #6974bd;color:#fff}.t-go a:first-child{background:var(--gold);border-color:var(--gold);color:#2a0d1c}.t-go a:hover{border-color:#fff}
+.t-foot{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;color:#c4cbf2;font-size:1rem;padding:44px 0 30px}.t-foot a{color:#fff}
+
+/* the dragon that runs along the bottom */
+.t-drg{display:block;height:clamp(84px,9vw,150px);margin:0 calc(-1*max(24px,6vw));background:url(art/dots-dragon.svg) repeat-x 0 50%/auto 100%}
+#tale .t-chatsec,#tale .t-pipe,#tale .t-label{padding-bottom:0}.t-chatsec .t-drg,.t-pipe .t-drg,.t-label .t-drg{margin-top:clamp(48px,6vw,88px)}
+.t-end .t-drg{background-image:url(art/dots-dragon-navy.svg)}
+@media(prefers-reduced-motion:no-preference){.t-drg{background-position:calc(var(--run,0)*1px) 50%}.t-show>*{animation:t-in .35s ease-out both}@keyframes t-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+
+@media(max-width:1180px){#down{position:static;margin:2px auto 22px;padding:0 20px;align-self:center}}
+@media(max-width:1020px){.t-steps{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:36px}.t-back,.t-steps .hand{display:none}}
+@media(max-width:820px){
+#tale .two,.t-pen .two,.t-show{grid-template-columns:minmax(0,1fr)}.t-pen img{width:130px;justify-self:start}
+.t-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.t-steps button{min-height:112px;padding:14px}.t-show{min-height:0}.t-end .head{width:230px}
+}

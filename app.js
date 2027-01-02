@@ -982,6 +982,7 @@ addEventListener('hashchange', route);
 let rsz = 0, was = shape(); addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (was === shape()) return; was = shape(); nowScene = ''; if (!th.hidden) { if (!hold) load(shot); } else if (VIEWS[view]) VIEWS[view](); }, 200); });
 // What the game screens in play.js need from the studio
 RI.play.start({ $, $$, esc, clone, store, load0, shipped, SHIP, SHORT, ROOM, SCENE, baked, lay, wet, paint, scene0, cast, room, open, save, theatre, srcLinks, calm, tall, toast, saveFile, span, get p() { return p; }, get mine() { return mine; }, get view() { return view; } });
+RI.home.build({ shipped, calm });
 start(); langs(); route();
 (async () => { const use = n => window.claude && claude.use ? claude.use(n).catch(() => null) : Promise.resolve(null); use('downloads').then(d => cap.downloads = d); use('tts').then(t => { cap.tts = t; }); cap.sample = await use('sample'); cap.ready = true;
   $('#askb').textContent=cap.sample?'Ask '+AI():'Edit with AI';
