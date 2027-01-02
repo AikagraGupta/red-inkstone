@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Watch the Red Inkstone film</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Reggae+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1745}
-body{margin:0;min-height:100svh;display:grid;align-content:center;color:#fff;font:500 1.125rem/1.5 "Zen Maru Gothic",system-ui,sans-serif;padding:24px max(20px,3vw)}
-main{width:min(1180px,100%,calc((100svh - 230px)*16/9));min-width:min(100%,320px);margin:auto}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:#fff;font:500 1.125rem/1.5 "Zen Maru Gothic",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(20px,3.6vw);background:#0a1745}
+.brand{display:inline-flex;align-items:center;gap:12px;min-height:48px;font:400 1.375rem/1 "Reggae One",system-ui,sans-serif;text-decoration:none;white-space:nowrap}.brand b{font:400 1.75rem/1 "Potta One",system-ui,sans-serif;color:#e0200d}
+main{width:min(1180px,100% - 40px,calc((100svh - 290px)*16/9));min-width:min(100% - 40px,320px);margin:auto;padding:16px 0 28px}
 h1{font:400 clamp(1.75rem,3.4vw,2.5rem)/1.15 "Reggae One",system-ui,sans-serif;color:#ffd92e;margin:0 0 6px}p{margin:0 0 18px}
 video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px}
-nav{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:18px}a{color:#fff;text-underline-offset:4px}:focus-visible{outline:3px solid #ffd92e;outline-offset:4px;border-radius:4px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:20px}.b{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:24px;border:2px solid #5a6bc0;font-weight:700;text-decoration:none;white-space:nowrap}.b:hover{border-color:#fff}.b.y{background:#ffd92e;border-color:#ffd92e;color:#171e4a}.b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}nav .c{margin-left:10px}@media(max-width:480px){.brand{font-size:1.1875rem;gap:8px}.b{padding:0 18px}nav .c{margin:6px 0 0;width:100%}}a{color:#fff;text-underline-offset:4px}:focus-visible{outline:3px solid #ffd92e;outline-offset:4px;border-radius:4px}
 </style></head>
-<body><main>
-<h1>Red Inkstone</h1><p>The AI storyteller that checks its facts. A short film, just under two minutes.</p>
+<body><header><a class="brand" href="/"><b lang="zh">脂硯</b>Red Inkstone</a><a class="b" href="/" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back</a></header><main>
+<h1>Watch the film</h1><p>The AI storyteller that checks its facts. A short film, just under two minutes.</p>
 <video controls playsinline preload="metadata" poster="poster.jpg" src="red-inkstone-film.mp4">Your browser can’t play this video. <a href="red-inkstone-film.mp4">Download it</a> instead.</video>
-<nav><a href="/">Try the app</a><a href="https://github.com/AikagraGupta/red-inkstone">See the code</a></nav>
-</main></body></html>
+<nav aria-label="What next"><a class="b y" href="/#start">Pick a legend</a><a class="b" href="/#make">Make your own</a><a class="c" href="https://github.com/AikagraGupta/red-inkstone">See the code</a></nav>
+</main>
+<script>document.querySelector("nav").onclick=()=>{try{sessionStorage.removeItem("ri.film")}catch{}};addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.fullscreenElement)location.href="/"})</script></body></html>

@@ -60,6 +60,11 @@
     box.querySelectorAll('.t-pick button').forEach((b, i) => { b.onclick = () => label(i); });
     const down = document.querySelector('#down'); if (down) down.onclick = () => box.scrollIntoView({ behavior: A.calm() ? 'auto' : 'smooth' });
     box.querySelector('#t-top').onclick = e => { e.preventDefault(); scrollTo({ top: 0, behavior: A.calm() ? 'auto' : 'smooth' }); document.querySelector('#deck [aria-checked=true]')?.focus({ preventScroll: true }); };
+    // Coming back from the film page lands you where you left
+    const mem = f => { try { return f(sessionStorage); } catch { return null; } };
+    box.querySelector('a[href="film/"]').onclick = () => { mem(s => s.setItem('ri.film', '1')); };
+    if (mem(s => s.getItem('ri.film'))) { mem(s => s.removeItem('ri.film')); if (/^(#start)?$/.test(location.hash)) requestAnimationFrame(() => box.querySelector('.t-end').scrollIntoView()); }
+    addEventListener('pageshow', e => { if (e.persisted) mem(s => s.removeItem('ri.film')); });
     // The dragon runs along as you scroll
     let t = 0; addEventListener('scroll', () => { if (t || A.calm() || document.body.dataset.view !== 'start') return; t = requestAnimationFrame(() => { t = 0; box.style.setProperty('--run', Math.round(-scrollY * .35)); }); }, { passive: true });
     show(0); label(0);
