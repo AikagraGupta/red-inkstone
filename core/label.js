@@ -12,7 +12,7 @@
     return { pct: share(c), count: c, rows: [
       ['Based on', `${k.en}, from ${many(src.size, 'source')}`],
       ['Old legend', own === 'Living heritage' ? `A living tradition. Talk to ${k.steward.en} first.` : own === 'Public domain' ? 'Too old for copyright in most places' : 'We don’t know who owns this yet'],
-      ['New parts', `${many(fresh, 'new idea')} made up for this story. Someone may own ${fresh === 1 ? 'it' : 'them'}.`],
+      ['New parts', fresh ? `${many(fresh, 'new idea')} made up for this story. Someone may own ${fresh === 1 ? 'it' : 'them'}.` : 'None. Nothing was made up for this story.'],
       ...(fight.length ? [['Still argued', fight[0]]] : []),
       ['To show it in', `${RI.markets[mk].en}: ${todo ? many(todo, 'thing') + ' to do first' : 'nothing you have to do'}`],
       ['Our checks', wrong ? `${many(wrong, 'problem')} to fix` : 'No problems found in the facts or the plot'],

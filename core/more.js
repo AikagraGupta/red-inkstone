@@ -1,5 +1,5 @@
 /* Red Inkstone · more.js
-   Two more finished stories: the reader the app is named after, and a seat at the opera that only looks empty. */
+   Three more finished stories: the reader the app is named after, a seat at the opera that only looks empty, and the fire dragon with nothing invented. */
 (function (g) {
   const RI = (g.RI = g.RI || {});
   const T = (zh, en, pt) => ({ zh, en, pt }), a = (zh, en, pt, p = 'i', cite = [], note) => ({ t: 'a', zh, en, pt, p, cite, ...(note ? { note } : {}) }), d = (who, zh, en, pt, p = 'i', cite = [], note) => ({ t: 'd', who, zh, en, pt, p, cite, ...(note ? { note } : {}) });
@@ -74,6 +74,45 @@
           scene('3.1', { zh: '戲棚', en: 'The theatre' }, NIGHT, ['por', 'yee'], [a('最前面的位，是留給神明的。', 'The seats at the front are for the gods.', 'Os lugares da frente são para os deuses.', 'd', ['seats']), a('這台戲，是多謝他們的。', 'The show is a thank-you.', 'O espetáculo é um agradecimento.', 'a', ['gods'])], [shot('LS', 'Slow push in', 7, '35mm', 'Drums', 'The general sings to the front row', [0, 1], [820, 560], [820, 600], 'shed', 'night', [{ c: 'fong', x: 800, y: 660, s: .8, pose: 'raise', mood: 'joy' }, { p: 'seats', x: 800, y: 892 }])]),
           scene('3.2', { zh: '戲棚', en: 'The theatre' }, NIGHT, ['yee'], [d('yee', '你餓不餓？', 'Are you hungry?', 'Tens fome?'), a('她把柚子放在椅子上。', 'She puts her pomelo on the seat.', 'Ela põe o pomelo no lugar.')], [shot('MS', 'Slow push in', 7, '35mm', 'One soft gong', 'Little Yee holds a pomelo out to the red seat', [0, 1], [900, 690], [900, 690], 'shed', 'night', [{ p: 'seats', x: 1010, y: 892 }, { c: 'yee', x: 830, y: 885, pose: 'hold', hold: 'pomelo', mood: 'joy' }], 'yee')], { events: [{ k: 'uses', who: 'yee', item: 'pomelo' }] }),
           scene('3.3', { zh: '戲棚', en: 'The theatre' }, NIGHT, ['yee', 'por'], [a('咚、篤、鏘。', 'Boom, tock, clang.', 'Bum, toc, clang.'), a('有人拍手。是誰呢？', 'Somebody claps. Who was that?', 'Alguém bate palmas. Quem foi?')], [shot('ELS', 'Pull back', 8, '35mm', 'Gong, then one pair of hands', 'The whole theatre, the red seat glowing in the front row', [0, 1], [800, 480], [800, 560], 'shed', 'night', [{ c: 'fong', x: 800, y: 660, s: .8, pose: 'bow', mood: 'joy' }, { c: 'por', x: 340, y: 880, pose: 'stand', mood: 'joy' }, { c: 'yee', x: 500, y: 880, pose: 'raise', mood: 'joy' }, { p: 'seats', x: 1000, y: 892 }])])
+        ] }
+      ], edits: []
+    },
+    // Nothing in this one is invented: no characters, no new ideas, and every line rests on a fact in kb.js
+    {
+      id: 'ex-metres', pack: 'taihang', genre: 'video', audience: 'teen', market: 'hk',
+      title: T('六十七米', 'Sixty-Seven Metres', 'Sessenta e Sete Metros'),
+      logline: T('火龍的故事，每一句都有出處。', 'The fire dragon’s story, using only what the sources say.', 'A história do dragão de fogo, só com o que dizem as fontes.'),
+      spirit: T('真事，已經夠精彩。', 'The real story is good enough.', 'A história verdadeira já chega.'),
+      rules: ['Every line rests on a listed source.', 'No invented people speak.', 'Where sources disagree, the line says so.', 'The dragon is always measured in metres.', 'Nobody explains the faith away.'],
+      originals: [], characters: [],
+      episodes: [
+        { n: 1, title: T('火龍', 'The Fire Dragon', 'O Dragão de Fogo'), scenes: [
+          scene('1.1', T('大坑村', 'Tai Hang village'), NIGHT, [], [
+            a('大坑原是一條客家村。', 'Tai Hang was a Hakka village.', 'Tai Hang era uma aldeia hacá.', 'a', ['hakka']),
+            a('風暴過後，來了一條大蟒蛇，村民把牠打死。', 'After a storm came a large python. The villagers killed it.', 'Depois de uma tempestade veio uma grande pitão. Os aldeões mataram-na.', 'a', ['storm', 'snake']),
+            a('之後瘟疫來了，很多村民死去。', 'Then an epidemic came, and many villagers died.', 'Depois veio uma epidemia, e muitos aldeões morreram.', 'a', ['plague']),
+            a('是誰叫他們舞龍？有人說是報夢，有人說是相士。', 'Who told them to dance a dragon? Some say a dream, some say a soothsayer.', 'Quem lhes disse para dançar um dragão? Uns dizem um sonho, outros um adivinho.', 'd', ['dream'])
+          ], [
+            shot('LS', 'Slow push in', 11, '35mm', 'Rain on tiled roofs', 'A python crosses the village in the storm', [0, 1], [860, 620], [960, 620], 'village', 'storm', [{ p: 'lightning' }, { p: 'python', x: 960, y: 850 }, { p: 'rain' }]),
+            shot('ELS', 'Hold still', 11, '35mm', 'Wind, then nothing', 'The village houses are shut and quiet', [2, 3], [800, 560], [520, 560], 'village', 'night', [{ p: 'moonlight', x: 760, y: 560 }])
+          ]),
+          scene('1.2', T('大坑村', 'Tai Hang village'), NIGHT, [], [
+            a('1880年，他們舞起火龍，沿路燒炮仗。', 'In 1880 they danced a fire dragon, with firecrackers along the way.', 'Em 1880 dançaram um dragão de fogo, com panchões pelo caminho.', 'a', ['year', 'crackers']),
+            a('瘟疫停了。', 'The epidemic ended.', 'A epidemia acabou.', 'a', ['ended']),
+            a('龍身插滿香。有多少枝？各種說法由12,000至72,000枝。', 'The body is full of burning incense. How many sticks? Counts run from 12,000 to 72,000.', 'O corpo está cheio de incenso aceso. Quantos pauzinhos? As contas vão de 12 000 a 72 000.', 'd', ['incense'])
+          ], [
+            shot('LS', 'Fast track left', 10, '28mm', 'Drums, firecrackers', 'Firecrackers burst around the fire dragon', [0, 1], [800, 600], [810, 540], 'alley', 'night', [{ p: 'dragon', pts: [[1700, 560], [1400, 610], [1130, 540], [860, 590], [620, 540]], men: 14, w: 34 }, { p: 'crackers', x: 700, y: 640, n: 4 }]),
+            shot('ELS', 'Crane up', 9, '24mm', 'A single flame, then hundreds', 'The lit dragon coils through the lane', [2], [800, 500], [690, 520], 'alley', 'night', [{ p: 'dragon', pts: [[860, 560], [640, 556], [410, 590], [400, 660], [700, 664], [1050, 650], [1210, 690], [1080, 760], [720, 750], [430, 720]], men: 16, w: 25 }])
+          ]),
+          scene('1.3', T('今日大坑', 'Tai Hang today'), NIGHT, [], [
+            a('這條龍長六十七米，共三十二節，用珍珠草紮成。', 'The dragon is 67 metres long, in 32 sections, bound with pearl grass.', 'O dragão tem 67 metros, em 32 secções, atado com erva-pérola.', 'a', ['length', 'sections', 'grass']),
+            a('先到蓮花宮點睛。', 'First its eyes are dotted at Lin Fa Kung temple.', 'Primeiro pintam-lhe os olhos no templo Lin Fa Kung.', 'a', ['eyes']),
+            a('每年中秋，一連舞三晚。', 'Every Mid-Autumn it dances for three nights.', 'Todos os anos, no Meio do Outono, dança três noites.', 'a', ['nights']),
+            a('2011年，它列入國家級非物質文化遺產。', 'In 2011 it joined China’s national list of living heritage.', 'Em 2011 entrou na lista nacional chinesa de património vivo.', 'a', ['national'])
+          ], [
+            shot('LS', 'Slow arc left', 10, '35mm', 'One drum, slow', 'The grass dragon waits outside the temple, unlit', [0, 1], [820, 590], [850, 640], 'temple', 'dusk', [{ p: 'altar', x: 1250, y: 860 }, { p: 'dragon', pts: [[120, 830], [330, 770], [520, 830], [690, 760], [850, 670]], lit: 0, w: 30 }]),
+            shot('ELS', 'Crane up and out', 9, '24mm', 'Full drums, cut to black', 'The fire dragon turns through modern Tai Hang above the crowd', [2, 3], [800, 500], [1060, 500], 'modern', 'neon', [{ p: 'dragon', pts: [[-140, 420], [160, 470], [430, 420], [720, 520], [980, 470], [1210, 560]], men: 13, w: 32 }, { p: 'crowd', y: 900 }])
+          ], { modern: true })
         ] }
       ], edits: []
     }

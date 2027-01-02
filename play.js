@@ -40,11 +40,15 @@
   function choose(i, quick) {
     const c = cards(); sel = (i + c.length) % c.length; const [id, ask] = c[sel], q = A.shipped(id); A.room(A.ROOM[q.pack]);
     $('#ghz').textContent = A.SHORT[q.pack][0]; $('#ghq').textContent = ask; $('#ghm').textContent = `${A.SHORT[q.pack][1]}, ${mins(q)}`; $('#gplay').textContent = done(id) ? 'Play again' : 'Play';
+    $('#gtrue').hidden = q.pack !== 'taihang' || !A.shipped('ex-metres');
     $$('#deck [role=radio]').forEach((b, n) => { b.setAttribute('aria-checked', n === sel); b.tabIndex = n === sel ? 0 : -1; });
     const b = $(`#deck [data-i="${sel}"]`), d = $('#deck'); if (d.scrollWidth > d.clientWidth) d.scrollTo({ left: b.offsetLeft - d.clientWidth / 2 + b.offsetWidth / 2, behavior: quick || A.calm() ? 'auto' : 'smooth' });
     const [s, cc] = A.scene0(q.pack); A.paint($('#ghpic'), s, cc, quick, .36);
   }
   function play() { const id = cards()[sel][0]; fx('tap'); A.open(A.load0(id)); location.hash = 'hero'; }
+
+  // The same dragon told only from the sources: nobody to dress and nothing to guess, so it opens on its label
+  function trueOne() { fx('tap'); A.open(A.load0('ex-metres')); location.hash = 'checks'; }
 
   /* ---------- 2. dress the hero ---------- */
   const FITS = [{ wear: 'tunic' }, { wear: 'robe' }, { wear: 'dress' }, { wear: 'tunic', over: 'vest', print: 'dots' }, { wear: 'robe', print: 'clouds', over: 'sash' }, { wear: 'dress', print: 'flowers' }, { wear: 'tunic', over: 'apron', print: 'checks' }, { wear: 'robe', print: 'waves', over: 'cape' }, { wear: 'tunic', over: 'armour' }, { wear: 'robe', print: 'stars', extra: 'beads' }];
@@ -90,7 +94,7 @@
   function film() { fx('tap'); H.look = RI.stage.cleanLook(H.look); A.save(); A.theatre(0, false, true); }
 
   /* ---------- 4. guess what's real ---------- */
-  function watched() { Q = []; qi = right = 0; if (location.hash === '#guess') guess(); else location.hash = 'guess'; }
+  function watched() { if (!hero()) return void (location.hash = 'checks'); Q = []; qi = right = 0; if (location.hash === '#guess') guess(); else location.hash = 'guess'; }
   function guess() {
     rail('guess'); A.room(A.ROOM[A.p.pack] || A.ROOM.web); if (!Q.length) { Q = RI.quiz(A.p); qi = right = 0; } if (!Q.length) return void (location.hash = 'film'); ask();
   }
@@ -122,7 +126,7 @@
   }
   const sun = (x, y, c) => `<g fill="${c}" opacity=".16">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, b = a + .26, r = 420; return `<path d="M${x} ${y}L${(x + Math.cos(a) * r).toFixed(0)} ${(y + Math.sin(a) * r).toFixed(0)}L${(x + Math.cos(b) * r).toFixed(0)} ${(y + Math.sin(b) * r).toFixed(0)}z"/>`; }).join('')}</g>`;
   const artOf = () => A.shipped(A.p.id) || INKS[A.p.pack] ? `art/${INKS[A.p.pack] ? A.p.pack : 'own'}.webp` : 'art/own.webp';
-  function ticketView() {
+  function ticketView() { if (!hero()) return void (location.hash = 'checks');
     if (!S.done[A.p.id]) return void location.replace('#hero'); rail('ticket'); A.room(A.ROOM[A.p.pack] || A.ROOM.web); const d = S.done[A.p.id], t = parts(artOf()), c = cards(), n = c.filter(([id]) => done(id)).length, left = c.length - n, [x, y, red] = t.seal;
     $('#tkt').innerHTML = `<svg viewBox="0 0 1000 470" role="img" aria-label="Your ticket for ${esc(A.p.title.en)}. You guessed ${d.right} of ${d.of}.">${t.shapes}${t.texts.map(([s, x, y, z, f, c]) => `<text x="${x}" y="${y.toFixed(1)}" font-size="${z.toFixed(1)}" fill="${c}" font-weight="${f === 'body' ? 700 : 400}" style='font-family:${FONT[f]}'>${esc(s)}</text>`).join('')}<g class="sl${fresh ? ' hit' : ''}" style="transform-origin:${x}px ${y}px"><g transform="rotate(-9 ${x} ${y})"><rect x="${x - 50}" y="${y - 50}" width="100" height="100" rx="14" fill="${red}"/><rect x="${x - 42}" y="${y - 42}" width="84" height="84" rx="9" fill="none" stroke="#fff2d8" stroke-width="3"/><text x="${x}" y="${y + 23}" font-size="66" text-anchor="middle" fill="#fff2d8" style='font-family:${FONT.sign}'>閱</text></g></g></svg>`;
     if (fresh) setTimeout(() => fx('stamp'), 420); fresh = false;
@@ -158,6 +162,7 @@
     $('#tknext').onclick = onward; $('#tkagain').onclick = () => { fx('tap'); watched(); }; $('#tksave').onclick = e => A.saveFile(`red-inkstone-${A.p.title.en.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`, png, e.currentTarget, $('#tkmsg')); $('#tkedit').onclick = () => { location.hash = 'script'; };
     $('#mknext').onclick = () => { if (!mk && $('[name=pack]:checked')?.value === 'own' && !$('#f-own').value.trim()) { $('#runnote').textContent = 'Type a subject first.'; return $('#f-own').focus(); } makeStep(mk + 1, true); }; $('#mkback').onclick = () => makeStep(mk - 1, true); $('#rail').onclick = e => { const b = e.target.closest('[data-mk]'); if (b) makeStep(+b.dataset.mk, true); };
     addEventListener('resize', () => { if (A.view === 'hero' && H) { clearTimeout(rz); rz = setTimeout(() => draw(true), 120); } });
+    $('#gtrue').onclick = trueOne;
     addEventListener('hashchange', () => { if (location.hash === '#make') makeStep(0); });
     document.fonts?.ready.then(place);
   }
